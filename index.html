@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Шансы банка и ауты · Техасский холдем</title>
+  <style>
+    :root {
+      --background: #101a17;
+      --panel: #1b2923;
+      --felt: #173c2f;
+      --line: #405347;
+      --text: #f5f2e7;
+      --muted: #b4c3b9;
+      --accent: #f1ce89;
+      --card: #f7f2e5;
+      --red: #a42d3c;
+      --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+      --serif: Georgia, "Times New Roman", serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font: 15px/1.5 var(--sans);
+    }
+    h1, h2, p { margin: 0; }
+    button, input, select { font: inherit; }
+    button, a, summary, select { -webkit-tap-highlight-color: transparent; }
+    button, select, summary { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    button:disabled { cursor: default; opacity: .46; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    .wrap { max-width: 1240px; margin: auto; padding: 38px 28px 30px; }
+    .page-header { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 26px; }
+    .game { color: var(--accent); font-size: .88rem; font-weight: 650; }
+    .game span { margin-right: .25em; font-size: 1.14em; }
+    h1 { font: 400 clamp(2.15rem, 5vw, 3.8rem)/1.04 var(--serif); margin-top: 6px; letter-spacing: -.042em; }
+    h2 { font: 400 1.65rem/1.15 var(--serif); letter-spacing: -.022em; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .action, .icon, .suit-toggle {
+      color: var(--text); border: 1px solid var(--line); background: transparent; border-radius: 7px;
+    }
+    .action { min-height: 39px; padding: 6px 12px; font-size: .84rem; font-weight: 650; }
+    .action:not(:disabled):hover, .icon:not(:disabled):hover, .suit-toggle:hover { border-color: var(--accent); color: var(--accent); }
+    .street-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 5px; background: #16231d; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 18px; }
+    .street {
+      min-height: 45px; color: var(--muted); font-weight: 650; background: transparent; border: 0; border-radius: 6px;
+      display: flex; justify-content: center; align-items: center; gap: 8px;
+    }
+    .street:hover { color: var(--text); }
+    .street[aria-pressed="true"] { color: #242519; background: var(--accent); }
+    .street small { font-size: .75rem; font-weight: 500; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr); align-items: start; gap: 18px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+    .cards-panel { overflow: hidden; }
+    .table { background: var(--felt); padding: 20px 24px 23px; border-bottom: 1px solid var(--line); }
+    .table-title { margin-bottom: 17px; }
+    .table-cards { display: grid; grid-template-columns: 2fr 5fr; gap: clamp(12px, 2.8vw, 40px); }
+    .table-cards.preflop { display: block; width: min(100%, 180px); }
+    .position-picker { margin-bottom: 15px; }
+    .position-buttons { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-width: 430px; }
+    .position-buttons button { padding-inline: 4px; background: #153329; border-color: #698777; }
+    .position-buttons button[aria-pressed="true"] { color: #242519; background: var(--accent); border-color: var(--accent); }
+    .hole, .board { min-width: 0; }
+    .table-label { font-weight: 650; font-size: .8rem; color: #d3e2d8; margin-bottom: 7px; }
+    .slots { display: grid; gap: 6px; }
+    .hole .slots { grid-template-columns: repeat(2, 1fr); }
+    .board .slots { grid-template-columns: 3fr 1fr 1fr; gap: 9px; }
+    .flop-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .card-slot { position: relative; }
+    .card-slot button { width: 100%; }
+    .slot {
+      background: #112d24; color: #d2e0d8; border: 1px dashed #7a9a87; border-radius: 7px;
+      height: clamp(58px, 8vw, 111px); display: grid; place-content: center; padding: 3px;
+    }
+    .slot:hover { background: #224b3c; }
+    .slot.future { opacity: .63; }
+    .slot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); border-color: var(--accent); }
+    .slot .plus { font-size: 1.2rem; font-weight: 400; }
+    .face { color: #212a24; background: var(--card); border: 1px solid #d5cdbb; box-shadow: 0 2px 0 #0005; }
+    .face.red { color: var(--red); }
+    .slot.face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+    .slot.face:hover { background: #fffaf0; }
+    .slot .rank { font: bold clamp(1.05rem, 3vw, 2rem)/1 var(--serif); }
+    .slot .pip { font-size: clamp(1.02rem, 3vw, 2.1rem); line-height: 1.12; }
+    .street-tag { text-align: center; font-size: .76rem; margin-top: 6px; color: #c1d5c9; }
+    .street-tag.active { color: var(--accent); font-weight: 650; }
+    .picker { padding: 17px 24px 23px; }
+    .picker-head { display: flex; gap: 8px 14px; justify-content: space-between; align-items: center; margin-bottom: 11px; }
+    .picker-prompt { color: var(--muted); font-size: .82rem; }
+    .deck { display: grid; gap: 5px; }
+    .deck-row { min-width: 0; display: grid; grid-template-columns: 15px repeat(13, minmax(0, 1fr)); gap: 5px; align-items: center; }
+    .suit-sign { font-size: 1.02rem; text-align: center; color: #e6e9de; }
+    .suit-sign.red { color: #f5a1a0; }
+    .deck-card {
+      display: flex; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 42px;
+      border-radius: 5px; padding: 2px; font-weight: 700; font-size: clamp(.74rem, 1.3vw, .98rem); line-height: 1;
+    }
+    .deck-card .pip { font-size: 1em; }
+    .deck-card:not([aria-disabled="true"]):hover { background: #ffdfa3; border-color: #ffdfa3; }
+    .deck-card[aria-disabled="true"] { cursor: default; }
+    .deck-card.used { color: #a7b3a8; background: #25372d; border-color: #506256; box-shadow: none; }
+    .deck-card.selected { box-shadow: inset 0 0 0 1px var(--accent); border-color: var(--accent); color: var(--accent); }
+    .suit-tabs { display: none; }
+    .aside { display: grid; gap: 16px; }
+    .block { padding: 18px 20px 20px; }
+    .block-title { margin-bottom: 12px; }
+    .preflop-decision { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: #15241d; }
+    .preflop-decision[data-action="R"] { border-color: #b89353; background: #383826; }
+    .preflop-decision[data-action="G"] { border-color: #64988e; background: #213d38; }
+    .preflop-hand { font-size: .86rem; font-weight: 650; color: var(--muted); }
+    .preflop-verdict { font: 400 1.65rem/1.15 var(--serif); margin-top: 4px; }
+    [data-action="R"] .preflop-verdict { color: var(--accent); }
+    [data-action="G"] .preflop-verdict { color: #a9ddd0; }
+    .hint { margin-top: 7px; color: var(--muted); font-size: .78rem; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+    label { color: var(--muted); font-size: .8rem; font-weight: 600; }
+    label input, label select { margin-top: 4px; }
+    input, select {
+      width: 100%; min-width: 0; min-height: 38px; border: 1px solid var(--line);
+      border-radius: 6px; padding: 6px 9px; background: #14211b; color: var(--text);
+    }
+    input { font: 600 .95rem/1.25 var(--sans); font-variant-numeric: tabular-nums; }
+    input::placeholder { opacity: 1; color: #a5b6ab; }
+    input[aria-invalid="true"] { border-color: #f3a09d; }
+    .opponent-list { display: grid; gap: 8px; }
+    .opponent { display: flex; align-items: end; gap: 5px; min-width: 0; }
+    .opponent label { flex: 1; min-width: 0; }
+    .icon { width: 29px; height: 38px; flex: 0 0 auto; padding: 0; }
+    .add-opponent { justify-self: start; margin-top: 8px; }
+    .input-error { color: #ffc0bc; margin-top: 7px; font-size: .8rem; }
+    .money-result { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .amounts { display: flex; flex-wrap: wrap; gap: 4px 15px; color: var(--muted); font-size: .8rem; }
+    .amounts strong { color: var(--text); font-weight: 650; }
+    .chance-grid, .probabilities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 10px; }
+    .chance, .probability { padding: 7px 10px 8px; border-radius: 7px; background: #15241d; }
+    .chance.standard { background: #303729; }
+    .chance span, .probability span { display: block; color: var(--muted); font-size: .76rem; }
+    .chance strong, .probability strong { display: block; font-size: clamp(1.22rem, 2.4vw, 1.64rem); font-variant-numeric: tabular-nums; font-weight: 650; }
+    .standard strong, .probability strong { color: var(--accent); }
+    .result-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 15px; margin-bottom: 10px; }
+    .current-hand { color: var(--muted); font-size: .86rem; }
+    .current-hand strong { color: var(--text); }
+    .empty { color: var(--muted); font-size: .88rem; }
+    .target-row { display: flex; gap: 9px 16px; align-items: end; flex-wrap: wrap; }
+    .target-row label { display: block; flex: 1 1 180px; }
+    .max-target { align-self: end; text-align: left; }
+    .outs-line { margin-top: 11px; }
+    .outs-label { font-size: .84rem; font-weight: 650; margin-bottom: 6px; }
+    .out-cards { display: flex; flex-wrap: wrap; gap: 5px; }
+    .out-card { border-radius: 4px; min-width: 29px; text-align: center; padding: 2px 4px; font-weight: 700; font-size: .8rem; }
+    .rule-note { margin-top: 9px; color: var(--muted); font-size: .79rem; }
+    .help { margin-top: 16px; color: var(--muted); font-size: .82rem; }
+    .help summary { width: fit-content; color: var(--text); }
+    .help p { margin-top: 7px; max-width: 78ch; }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: minmax(0, 1.5fr) minmax(298px, 1fr); }
+      .table, .picker { padding-left: 15px; padding-right: 15px; }
+      .deck-row { gap: 3px; }
+      .deck-card .pip { display: none; }
+    }
+    @media (max-width: 760px) {
+      .wrap { max-width: 625px; padding: 23px 15px; }
+      .page-header { align-items: start; flex-direction: column; gap: 13px; margin-bottom: 17px; }
+      .layout { grid-template-columns: 1fr; gap: 13px; }
+      .street-nav { margin-bottom: 13px; }
+      .street { gap: 5px; }
+      .street small { font-size: .69rem; }
+      .slot { height: clamp(58px, 14vw, 95px); }
+      .deck-card .pip { display: inline; }
+      .aside { display: contents; }
+      .cards-panel { grid-row: 1; }
+      .money-panel { grid-row: 3; }
+      .outs-panel, .preflop-panel { grid-row: 2; }
+    }
+    @media (max-width: 540px) {
+      .wrap { padding-inline: 12px; }
+      .street { font-size: .86rem; }
+      .street small { display: none; }
+      .table, .picker, .block { padding-left: 13px; padding-right: 13px; }
+      .table { padding-top: 15px; padding-bottom: 14px; }
+      .table-title { margin-bottom: 11px; }
+      .table-cards { gap: 10px; }
+      .board .slots, .flop-slots, .hole .slots { gap: 4px; }
+      .picker-head { align-items: start; }
+      .picker-prompt { min-height: 2.5em; }
+      .suit-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+      .suit-toggle { min-height: 33px; color: #e6e9de; font-size: 1rem; }
+      .suit-toggle.red { color: #f5a1a0; }
+      .suit-toggle[aria-pressed="true"] { color: #242519; background: var(--accent); border-color: var(--accent); }
+      .suit-toggle[aria-pressed="true"].red { color: #852736; }
+      .deck-row { display: none; }
+      .deck-row.active { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+      .deck-row .suit-sign { display: none; }
+      .deck-card { min-height: 43px; font-size: .92rem; }
+      .chance strong, .probability strong { font-size: 1.36rem; }
+      input, select { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="page-header">
+      <div>
+        <p class="game"><span aria-hidden="true">♠</span> Техасский холдем</p>
+        <h1>Шансы банка и ауты</h1>
+      </div>
+      <div class="actions">
+        <button id="sample" class="action" type="button">Загрузить пример</button>
+        <button id="reset" class="action" type="button" disabled>Новая раздача</button>
+      </div>
+    </header>
+
+    <nav class="street-nav" aria-label="Улица">
+      <button class="street" type="button" data-street="-1" aria-pressed="true">Префлоп <small>2 карты руки</small></button>
+      <button class="street" type="button" data-street="0" aria-pressed="false">Флоп <small>3 карты</small></button>
+      <button class="street" type="button" data-street="1" aria-pressed="false">Тёрн <small>4 карты</small></button>
+      <button class="street" type="button" data-street="2" aria-pressed="false">Ривер <small>5 карт</small></button>
+    </nav>
+
+    <div class="layout">
+      <div class="cards-panel panel">
+        <section class="table" aria-labelledby="table-title">
+          <h2 class="table-title" id="table-title">Карты</h2>
+          <div class="position-picker" id="position-picker" hidden>
+            <p class="table-label" id="position-label">Моя позиция</p>
+            <div class="position-buttons" id="positions" role="group" aria-labelledby="position-label"></div>
+          </div>
+          <div class="table-cards" id="table-cards">
+            <div class="hole">
+              <p class="table-label">Моя рука</p>
+              <div class="slots" id="hole-slots"></div>
+            </div>
+            <div class="board" id="board">
+              <p class="table-label">Стол</p>
+              <div class="slots">
+                <div><div class="flop-slots" id="flop-slots"></div><p class="street-tag">Флоп</p></div>
+                <div><div id="turn-slot"></div><p class="street-tag">Тёрн</p></div>
+                <div><div id="river-slot"></div><p class="street-tag">Ривер</p></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="picker" aria-label="Выбор карты">
+          <div class="picker-head">
+            <p class="picker-prompt" id="pick-prompt" aria-live="polite"></p>
+            <button id="clear-slot" class="action" type="button" hidden>Убрать карту</button>
+          </div>
+          <div class="suit-tabs" id="suit-tabs" role="group" aria-label="Масть"></div>
+          <div class="deck" id="deck"></div>
+        </section>
+      </div>
+
+      <div class="aside">
+        <section class="block panel preflop-panel" id="preflop-panel" aria-labelledby="preflop-title" hidden>
+          <h2 class="block-title" id="preflop-title">Вход в раздачу</h2>
+          <div id="preflop-result" aria-live="polite">
+            <p class="empty" id="preflop-empty">Выберите позицию и две карты.</p>
+            <div class="preflop-decision" id="preflop-decision" hidden>
+              <p class="preflop-hand" id="preflop-hand"></p>
+              <p class="preflop-verdict" id="preflop-verdict"></p>
+              <p class="hint" id="preflop-detail"></p>
+            </div>
+          </div>
+          <p class="hint">Чарт MAXEV с вашего фото для первого входа в банк, когда до вас все сбросили.</p>
+        </section>
+
+        <section class="block panel money-panel" id="money-panel" aria-labelledby="money-title">
+          <h2 class="block-title" id="money-title">Банк и ставки</h2>
+          <div class="fields">
+            <label id="bank-label">Банк в начале улицы<input id="bank" type="text" inputmode="decimal" autocomplete="off"></label>
+            <label>Моя внесённая ставка<input id="hero-bet" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+            <div id="opponents" class="opponent-list"></div>
+            <label>Доплатить для колла<input id="call" type="text" inputmode="decimal" autocomplete="off" aria-describedby="bet-hint"></label>
+          </div>
+          <button id="add-opponent" class="action add-opponent" type="button">+ Соперник</button>
+          <p class="hint" id="bet-hint">Укажите, сколько каждый уже внёс на этой улице. Колл считается автоматически, пока поле пустое.</p>
+          <p class="input-error" id="money-error" role="alert" hidden></p>
+
+          <div class="money-result" aria-live="polite">
+            <p class="amounts"><span>Банк до колла <strong id="pot-before">—</strong></span><span>Колл <strong id="call-total">—</strong></span></p>
+            <div class="chance-grid">
+              <div class="chance"><span>Колл ÷ банк до колла</span><strong id="requested-odds">—</strong></div>
+              <div class="chance standard"><span>Стандартные шансы банка</span><strong id="standard-odds">—</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="block panel outs-panel" id="outs-panel" aria-labelledby="outs-title">
+          <div class="result-head">
+            <h2 id="outs-title">Ауты</h2>
+            <p class="current-hand" id="current-hand" hidden>Сейчас <strong id="hand-name"></strong></p>
+          </div>
+          <p id="outs-status" class="empty" aria-live="polite"></p>
+          <div id="outs-result" hidden>
+            <div class="target-row">
+              <label>Цель — комбинация или лучше<select id="target"></select></label>
+              <button id="max-target" class="action max-target" type="button" hidden></button>
+            </div>
+            <div class="outs-line">
+              <p id="outs-label" class="outs-label"></p>
+              <div id="out-cards" class="out-cards"></div>
+            </div>
+            <div class="probabilities" aria-live="polite">
+              <div class="probability" id="next-probability" hidden><span>На тёрне · точно</span><strong id="next-chance"></strong></div>
+              <div class="probability"><span>К риверу · точно</span><strong id="river-chance"></strong></div>
+            </div>
+            <p id="rule-note" class="rule-note"></p>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <details class="help">
+      <summary>Как считаются шансы</summary>
+      <p>По вашей формуле колл делится на банк до колла. Это банк в начале улицы плюс все уже внесённые ставки. В стандартной формуле в знаменатель добавляется и ваш колл. Банк следующей улицы складывается из уже внесённых сумм. Укажите итоговые ставки предыдущей улицы или введите фактический банк новой улицы вручную.</p>
+      <p>Ауты — карты, которые сразу дают выбранную комбинацию или сильнее. По умолчанию выбрана сильнейшая комбинация, которую можно собрать одной картой. Точный шанс на флопе учитывает также пары карт, которые собирают комбинацию только вместе. Для оценки шансов выиграть банк нужны карты или диапазоны соперников.</p>
+      <p><a href="https://worldpokerfederation.org/poker/how-to-play-poker/strategy/pot-odds-in-poker-complete-guide/" target="_blank" rel="noopener noreferrer">World Poker Federation · шансы банка</a> · <a href="https://www.pokerstars.com/poker/learn/lesson/calculating-outs/" target="_blank" rel="noopener noreferrer">PokerStars Learn · ауты и правило 4 и 2</a></p>
+    </details>
+  </main>
+
+  <script>
+    "use strict";
+
+    const suits = [
+      { sign: "♠", name: "Пики", red: false },
+      { sign: "♥", name: "Червы", red: true },
+      { sign: "♣", name: "Трефы", red: false },
+      { sign: "♦", name: "Бубны", red: true },
+    ];
+    const ranks = ["A", "K", "Q", "J", "10", "9", "8", "7", "6", "5", "4", "3", "2"];
+    const rankNames = ["Туз", "Король", "Дама", "Валет", "Десятка", "Девятка", "Восьмёрка", "Семёрка", "Шестёрка", "Пятёрка", "Четвёрка", "Тройка", "Двойка"];
+    const deck = suits.flatMap((suit, suitIndex) => ranks.map((rank, index) => ({
+      id: rank + suit.sign,
+      name: rankNames[index] + " · " + suit.name.toLowerCase(),
+      rank,
+      value: 14 - index,
+      suit: suitIndex,
+    })));
+    const combinations = ["Старшая карта", "Пара", "Две пары", "Тройка", "Стрит", "Флеш", "Фул-хаус", "Каре", "Стрит-флеш", "Роял-флеш"];
+    const slotNames = ["Первая карта руки", "Вторая карта руки", "Первая карта флопа", "Вторая карта флопа", "Третья карта флопа", "Карта тёрна", "Карта ривера"];
+    const PREFLOP = -1;
+    const slotStreets = [PREFLOP, PREFLOP, 0, 0, 0, 1, 2];
+    const cardCounts = [5, 6, 7];
+    const positions = [
+      { code: "UTG", name: "UTG (EP)", description: "Ранняя позиция" },
+      { code: "MP", name: "MP", description: "Средняя позиция" },
+      { code: "HJ", name: "HJ", description: "Хайджек" },
+      { code: "CO", name: "CO", description: "Катофф" },
+      { code: "BTN", name: "BTN (BU)", description: "Баттон" },
+    ];
+
+    // MAXEV photo, rows and columns A down to 2. Pairs are on the diagonal,
+    // suited hands above it. R = orange, G = turquoise, . = dark.
+    const preflopRanges = {
+      UTG: [
+        "RRRRRRRRRR...", "RRRRRR.......", "RRRRR........", "RR.RR........",
+        "R...R........", ".....R.......", "......R......", ".......R.....",
+        "........R....", ".........G...", "..........G..", "...........G.", "............G",
+      ],
+      MP: [
+        "RRRRRRRRRRRRR", "RRRRRRRR.....", "RRRRRR.......", "RRRRRR.......",
+        "R...RRR......", ".....RR......", "......RR.....", ".......RR....",
+        "........RR...", ".........R...", "..........R..", "...........G.", "............G",
+      ],
+      HJ: [
+        "RRRRRRRRRRRRR", "RRRRRRRRRR...", "RRRRRRRR.....", "RRRRRRRR.....",
+        "RRRRRRRR.....", "R....RRR.....", "......RR.....", ".......RR....",
+        "........RR...", ".........R...", "..........R..", "...........R.", "............R",
+      ],
+      CO: [
+        "RRRRRRRRRRRRR", "RRRRRRRRRRRRR", "RRRRRRRRR....", "RRRRRRRR.....",
+        "RRRRRRRR.....", "RR...RRR.....", "R.....RRR....", "R......RR....",
+        "R.......RR...", "R........R...", "..........R..", "...........R.", "............R",
+      ],
+      BTN: [
+        "RRRRRRRRRRRRR", "RRRRRRRRRRRRR", "RRRRRRRRRRRRR", "RRRRRRRRRR...",
+        "RRRRRRRRRR...", "RRRRRRRRRR...", "RRRRRRRRRR...", "RR....RRRR...",
+        "RR......RRR..", "R........RR..", "R.........RR.", "R..........R.", "R...........R",
+      ],
+    };
+
+    function classifyPreflop(position, first, second) {
+      const [high, low] = first.value >= second.value ? [first, second] : [second, first];
+      const pair = high.value === low.value;
+      const suited = high.suit === low.suit;
+      const highRow = 14 - high.value;
+      const lowRow = 14 - low.value;
+      const range = preflopRanges[position];
+      return {
+        hand: (high.rank + low.rank).replaceAll("10", "T") + (pair ? "" : suited ? "s" : "o"),
+        type: pair ? "пара" : suited ? "одномастные" : "разномастные",
+        action: suited ? range[highRow][lowRow] : range[lowRow][highRow],
+      };
+    }
+
+    function straightHigh(mask) {
+      // The ace also occupies rank one when checking the wheel.
+      if (mask & (1 << 14)) mask |= 1 << 1;
+      for (let high = 14; high >= 5; high--) {
+        const run = 31 << (high - 4);
+        if ((mask & run) === run) return high;
+      }
+      return 0;
+    }
+
+    function handCategory(cards) {
+      const counts = Array(15).fill(0);
+      const suitCounts = [0, 0, 0, 0];
+      const suitMasks = [0, 0, 0, 0];
+      let rankMask = 0;
+      for (const card of cards) {
+        counts[card.value]++;
+        suitCounts[card.suit]++;
+        suitMasks[card.suit] |= 1 << card.value;
+        rankMask |= 1 << card.value;
+      }
+
+      const flushSuit = suitCounts.findIndex(count => count >= 5);
+      if (flushSuit !== -1) {
+        const high = straightHigh(suitMasks[flushSuit]);
+        if (high === 14) return 9;
+        if (high) return 8;
+      }
+
+      let pairs = 0;
+      let trips = 0;
+      for (const count of counts) {
+        if (count === 4) return 7;
+        if (count === 3) trips++;
+        if (count === 2) pairs++;
+      }
+      if (trips && (trips > 1 || pairs)) return 6;
+      if (flushSuit !== -1) return 5;
+      if (straightHigh(rankMask)) return 4;
+      if (trips) return 3;
+      return Math.min(pairs, 2);
+    }
+
+    function analyzeCards(known, street) {
+      const category = handCategory(known);
+      if (street === 2) return { category };
+
+      // When reviewing an earlier street, later cards are unknown again.
+      const unseen = deck.filter(card => !known.includes(card));
+      const next = unseen.map(card => ({ card, category: handCategory([...known, card]) }));
+      const finalCounts = Array(combinations.length).fill(0);
+      if (street === 0) {
+        for (let first = 0; first < unseen.length; first++) {
+          for (let second = first + 1; second < unseen.length; second++) {
+            const finalCategory = handCategory([...known, unseen[first], unseen[second]]);
+            finalCounts[finalCategory]++;
+          }
+        }
+      } else {
+        for (const outcome of next) finalCounts[outcome.category]++;
+      }
+      const total = finalCounts.reduce((sum, count) => sum + count, 0);
+      const targets = [];
+      let finalHits = 0;
+      for (let goal = combinations.length - 1; goal > category; goal--) {
+        finalHits += finalCounts[goal];
+        if (!finalHits) continue;
+        targets.push({
+          goal,
+          outs: next.filter(outcome => outcome.category >= goal).map(outcome => outcome.card),
+          finalOdds: 100 * finalHits / total,
+        });
+      }
+      return { category, targets, unseenCount: unseen.length };
+    }
+
+    function parseAmount(raw) {
+      const value = raw.trim();
+      if (!value) return 0;
+      if (!/^\d{1,12}([.,]\d{0,2})?$/.test(value)) return null;
+      const [whole, fraction = ""] = value.split(/[.,]/);
+      // Keep fractional amounts in integer hundredths throughout the calculation.
+      return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+    }
+
+    function calculateMoney(streets, street) {
+      const row = streets[street];
+      const bank = street > 0 && !row.bank.trim()
+        ? calculateMoney(streets, street - 1).before
+        : parseAmount(row.bank);
+      const hero = parseAmount(row.hero);
+      const opponents = row.opponents.map(parseAmount);
+      const betsValid = hero !== null && opponents.every(value => value !== null);
+      const before = bank !== null && betsValid
+        ? bank + hero + opponents.reduce((sum, value) => sum + value, 0)
+        : null;
+      const autoCall = betsValid ? Math.max(0, Math.max(...opponents) - hero) : null;
+      const call = row.call.trim() ? parseAmount(row.call) : autoCall;
+      const after = before === null || call === null ? null : before + call;
+      const requested = before > 0 && call !== null ? 100 * call / before : null;
+      const standard = after > 0 ? 100 * call / after : null;
+      return { bank, before, autoCall, call, requested, standard };
+    }
+
+    const $ = id => document.getElementById(id);
+    const streetButtons = [...document.querySelectorAll(".street")];
+    const streetTags = [...document.querySelectorAll(".street-tag")];
+    const percent = new Intl.NumberFormat("ru-RU", { style: "percent", maximumFractionDigits: 2 });
+    const amount = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+    const formatChance = value => value === null ? "—" : percent.format(value / 100);
+    const formatAmount = value => value === null ? "—" : amount.format(value / 100);
+    const freshStreet = () => ({ bank: "", hero: "", opponents: [""], call: "" });
+    let bets = cardCounts.map(freshStreet);
+    let cards = Array(7).fill(null);
+    let street = PREFLOP;
+    let activeSlot = 0;
+    let activeSuit = 0;
+    let position = null;
+    let selectedTargets = Array(3).fill(null);
+    let result;
+
+    function visibleCardCount() {
+      return street === PREFLOP ? 2 : cardCounts[street];
+    }
+
+    function cardFace(card) {
+      const suit = suits[card.suit];
+      return '<span class="rank" aria-hidden="true">' + card.rank + '</span>' +
+        '<span class="pip" aria-hidden="true">' + suit.sign + '</span>';
+    }
+
+    const slotButtons = slotNames.map((name, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.addEventListener("click", () => {
+        if (slotStreets[index] > street) {
+          showStreet(slotStreets[index], index);
+          return;
+        }
+        activeSlot = index;
+        useSlotSuit();
+        renderCards();
+      });
+      const parent = ["hole-slots", "hole-slots", "flop-slots", "flop-slots", "flop-slots", "turn-slot", "river-slot"][index];
+      const wrapper = document.createElement("div");
+      wrapper.className = "card-slot";
+      wrapper.append(button);
+      $(parent).append(wrapper);
+      return button;
+    });
+
+    const positionButtons = positions.map(item => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "action";
+      button.textContent = item.code;
+      button.title = item.name + " · " + item.description;
+      button.setAttribute("aria-label", button.title);
+      button.addEventListener("click", () => {
+        position = item;
+        renderPreflop();
+        renderActions();
+      });
+      $("positions").append(button);
+      return button;
+    });
+
+    const suitButtons = suits.map((suit, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "suit-toggle" + (suit.red ? " red" : "");
+      button.textContent = suit.sign;
+      button.setAttribute("aria-label", suit.name);
+      button.addEventListener("click", () => {
+        activeSuit = index;
+        renderCards();
+      });
+      $("suit-tabs").append(button);
+      return button;
+    });
+
+    const deckRows = suits.map(suit => {
+      const row = document.createElement("div");
+      row.className = "deck-row";
+      const sign = document.createElement("span");
+      sign.className = "suit-sign" + (suit.red ? " red" : "");
+      sign.textContent = suit.sign;
+      sign.setAttribute("aria-hidden", "true");
+      row.append(sign);
+      $("deck").append(row);
+      return row;
+    });
+
+    const deckButtons = deck.map(card => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("aria-label", card.name);
+      button.innerHTML = cardFace(card);
+      button.addEventListener("click", () => {
+        if (activeSlot === null || cards.includes(card)) return;
+        cards[activeSlot] = card;
+        const empty = cards.findIndex((value, index) => index < visibleCardCount() && value === null);
+        activeSlot = empty === -1 ? null : empty;
+        renderCards();
+        refreshCardResult();
+        renderActions();
+      });
+      deckRows[card.suit].append(button);
+      return button;
+    });
+
+    function useSlotSuit() {
+      if (activeSlot !== null && cards[activeSlot]) activeSuit = cards[activeSlot].suit;
+    }
+
+    function renderCards() {
+      slotButtons.forEach((button, index) => {
+        const future = index >= visibleCardCount();
+        const card = future ? null : cards[index];
+        button.className = "slot" + (future ? " future" : "") +
+          (card ? " face" + (suits[card.suit].red ? " red" : "") : "");
+        button.innerHTML = card ? cardFace(card) : '<span class="plus" aria-hidden="true">+</span>';
+        button.setAttribute("aria-label", slotNames[index] + (card ? " · " + card.name : ""));
+        button.setAttribute("aria-pressed", String(index === activeSlot));
+      });
+
+      suitButtons.forEach((button, index) => {
+        button.setAttribute("aria-pressed", String(index === activeSuit));
+        deckRows[index].classList.toggle("active", index === activeSuit);
+      });
+
+      deckButtons.forEach((button, index) => {
+        const card = deck[index];
+        const usedAt = cards.indexOf(card);
+        const used = usedAt !== -1;
+        const selected = used && activeSlot === usedAt;
+        button.className = "deck-card face" + (suits[card.suit].red ? " red" : "") +
+          (used ? " used" : "") + (selected ? " selected" : "");
+        button.setAttribute("aria-disabled", String(used || activeSlot === null));
+        button.title = used ? "Уже выбрана · " + slotNames[usedAt].toLowerCase() : card.name;
+      });
+
+      const activeCard = activeSlot === null ? null : cards[activeSlot];
+      $("pick-prompt").textContent = activeSlot === null
+        ? "Нажмите на карту в руке или на столе, чтобы заменить её."
+        : (activeCard ? "Замените карту" : "Выберите карту") + " · " + slotNames[activeSlot].toLowerCase();
+      $("clear-slot").hidden = !activeCard;
+    }
+
+    function renderActions() {
+      const hasData = position !== null || cards.some(Boolean) || bets.some(row =>
+        row.bank || row.hero || row.call || row.opponents.length > 1 || row.opponents.some(Boolean)
+      );
+      $("sample").disabled = hasData;
+      $("reset").disabled = !hasData;
+    }
+
+    function renderPreflop() {
+      positionButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(position === positions[index])));
+      const haveCards = Boolean(cards[0] && cards[1]);
+      const decision = $("preflop-decision");
+      const empty = $("preflop-empty");
+      decision.hidden = !position || !haveCards;
+      empty.hidden = !decision.hidden;
+      if (decision.hidden) {
+        empty.textContent = position ? "Выберите две карты."
+          : haveCards ? "Выберите позицию." : "Выберите позицию и две карты.";
+        return;
+      }
+
+      const hand = classifyPreflop(position.code, cards[0], cards[1]);
+      decision.dataset.action = hand.action;
+      $("preflop-hand").textContent = hand.hand + " · " + hand.type + " · " + position.name;
+      if (hand.action === "R") {
+        $("preflop-verdict").textContent = "Можно войти";
+        $("preflop-detail").textContent = "Рука входит в диапазон открытия с этой позиции.";
+      } else if (hand.action === "G") {
+        $("preflop-verdict").textContent = "Нужна легенда чарта";
+        $("preflop-detail").textContent = "На фото пара выделена бирюзовым. Действие для этого цвета не подписано.";
+      } else {
+        $("preflop-verdict").textContent = "Пас";
+        $("preflop-detail").textContent = "Рука вне диапазона открытия с этой позиции.";
+      }
+    }
+
+    function refreshCardResult() {
+      if (street === PREFLOP) renderPreflop();
+      else refreshOuts();
+    }
+
+    function renderOpponents(focusIndex) {
+      const opponents = bets[street].opponents;
+      $("opponents").replaceChildren(...opponents.map((value, index) => {
+        const row = document.createElement("div");
+        row.className = "opponent";
+        const label = document.createElement("label");
+        label.textContent = "Соперник " + (index + 1);
+        const field = document.createElement("input");
+        field.type = "text";
+        field.inputMode = "decimal";
+        field.autocomplete = "off";
+        field.placeholder = "0";
+        field.value = value;
+        field.addEventListener("input", () => {
+          bets[street].opponents[index] = field.value;
+          renderMoney();
+          renderActions();
+        });
+        label.append(field);
+        row.append(label);
+
+        if (opponents.length > 1) {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "icon";
+          remove.textContent = "×";
+          remove.setAttribute("aria-label", "Убрать соперника " + (index + 1));
+          remove.addEventListener("click", () => {
+            opponents.splice(index, 1);
+            renderOpponents(Math.min(index, opponents.length - 1));
+            renderMoney();
+            renderActions();
+          });
+          row.append(remove);
+        }
+        return row;
+      }));
+      $("add-opponent").disabled = opponents.length >= 9;
+      if (focusIndex !== undefined) $("opponents").querySelectorAll("input")[focusIndex].focus();
+    }
+
+    function renderMoney() {
+      const state = calculateMoney(bets, street);
+      const fields = [$("bank"), $("hero-bet"), $("call"), ...$("opponents").querySelectorAll("input")];
+      const invalid = fields.filter(field => {
+        const bad = parseAmount(field.value) === null;
+        field.setAttribute("aria-invalid", String(bad));
+        return bad;
+      });
+      const error = $("money-error");
+      const inheritedError = $("bank").value.trim() === "" && state.bank === null;
+      error.hidden = !invalid.length && !inheritedError;
+      error.textContent = invalid.length
+        ? "Введите суммы от нуля, до двух знаков после запятой."
+        : inheritedError ? "Проверьте ставки предыдущей улицы или введите банк вручную." : "";
+
+      $("bank").placeholder = street && state.bank !== null && !$("bank").value.trim()
+        ? "Авто · " + formatAmount(state.bank)
+        : "0";
+      $("call").placeholder = "Авто · " + formatAmount(state.autoCall);
+      $("pot-before").textContent = formatAmount(state.before);
+      $("call-total").textContent = formatAmount(state.call);
+      $("requested-odds").textContent = formatChance(state.requested);
+      $("standard-odds").textContent = formatChance(state.standard);
+    }
+
+    function refreshOuts() {
+      const known = cards.slice(0, cardCounts[street]);
+      const missing = known.filter(card => !card).length;
+      const status = $("outs-status");
+      $("current-hand").hidden = missing > 0;
+      $("outs-result").hidden = true;
+      status.hidden = false;
+      if (missing) {
+        const placeholders = ["Выберите две карты руки и три карты флопа.", "Для расчёта нужны карты руки, флопа и тёрна.", "Для расчёта нужны карты руки и все пять карт стола."];
+        status.textContent = placeholders[street];
+        return;
+      }
+
+      result = analyzeCards(known, street);
+      $("hand-name").textContent = combinations[result.category];
+      if (street === 2 || !result.targets.length) {
+        status.textContent = street === 2
+          ? "Доска собрана. Осталось 0 карт, аутов 0."
+          : "Более сильных комбинаций на оставшихся картах нет.";
+        return;
+      }
+
+      const manualTarget = result.targets.find(target => target.goal === selectedTargets[street]);
+      if (!manualTarget) selectedTargets[street] = null;
+      const defaultTarget = result.targets.find(target => target.outs.length) ?? result.targets[0];
+      $("target").replaceChildren(...result.targets.map(target =>
+        new Option(combinations[target.goal] + (target.outs.length ? "" : " · нужны две карты"), target.goal)
+      ));
+      $("target").value = (manualTarget ?? defaultTarget).goal;
+      status.hidden = true;
+      $("outs-result").hidden = false;
+      renderTarget();
+    }
+
+    function renderTarget() {
+      const target = result.targets.find(item => item.goal === Number($("target").value));
+      const top = result.targets[0];
+      const count = target.outs.length;
+      const ending = count % 10;
+      const suffix = count >= 11 && count <= 14 ? "аутов"
+        : ending === 1 ? "аут" : ending >= 2 && ending <= 4 ? "аута" : "аутов";
+      $("max-target").hidden = street !== 0 || top.goal === target.goal;
+      $("max-target").textContent = "Максимум к риверу · " + combinations[top.goal];
+      $("outs-label").textContent = count
+        ? count + " " + suffix + " на следующую карту"
+        : "0 прямых аутов · нужны две карты";
+      $("out-cards").innerHTML = target.outs.map(card =>
+        '<span class="out-card face' + (suits[card.suit].red ? " red" : "") +
+        '" aria-label="' + card.name + '" title="' + card.name + '">' + card.id + '</span>'
+      ).join("");
+
+      $("next-probability").hidden = street !== 0;
+      $("next-chance").textContent = formatChance(100 * count / result.unseenCount);
+      $("river-chance").textContent = formatChance(target.finalOdds);
+      if (!count) {
+        $("rule-note").textContent = "Точный расчёт учитывает подходящие пары карт.";
+      } else if (street === 0 && count <= 25) {
+        $("rule-note").textContent = "Правило 4 и 2 · " + count + " × 2 ≈ " + formatChance(count * 2) +
+          " на тёрне, × 4 ≈ " + formatChance(count * 4) + " к риверу.";
+      } else if (street === 0) {
+        $("rule-note").textContent = "На тёрне по правилу × 2 ≈ " + formatChance(count * 2) +
+          ". Для ривера используйте точный шанс.";
+      } else {
+        $("rule-note").textContent = "Правило 4 и 2 · " + count + " × 2 ≈ " + formatChance(count * 2) + " к риверу.";
+      }
+    }
+
+    function showStreet(nextStreet, slot) {
+      street = nextStreet;
+      const preflop = street === PREFLOP;
+      const empty = cards.findIndex((card, index) => index < visibleCardCount() && !card);
+      activeSlot = slot ?? (empty === -1 ? null : empty);
+      useSlotSuit();
+      streetButtons.forEach(button => button.setAttribute("aria-pressed", String(Number(button.dataset.street) === street)));
+      streetTags.forEach((tag, index) => tag.classList.toggle("active", index === street));
+      $("position-picker").hidden = !preflop;
+      $("table-cards").classList.toggle("preflop", preflop);
+      $("board").hidden = preflop;
+      $("preflop-panel").hidden = !preflop;
+      $("money-panel").hidden = preflop;
+      $("outs-panel").hidden = preflop;
+
+      if (!preflop) {
+        const row = bets[street];
+        $("bank").value = row.bank;
+        $("hero-bet").value = row.hero;
+        $("call").value = row.call;
+        renderOpponents();
+        renderMoney();
+      }
+      renderCards();
+      refreshCardResult();
+      renderActions();
+    }
+
+    for (const [id, key] of [["bank", "bank"], ["hero-bet", "hero"], ["call", "call"]]) {
+      $(id).addEventListener("input", event => {
+        bets[street][key] = event.target.value;
+        renderMoney();
+        renderActions();
+      });
+    }
+    streetButtons.forEach(button => button.addEventListener("click", () => showStreet(Number(button.dataset.street))));
+    $("add-opponent").addEventListener("click", () => {
+      const opponents = bets[street].opponents;
+      if (opponents.length >= 9) return;
+      opponents.push("");
+      renderOpponents(opponents.length - 1);
+      renderMoney();
+      renderActions();
+    });
+    $("clear-slot").addEventListener("click", () => {
+      if (activeSlot === null) return;
+      cards[activeSlot] = null;
+      slotButtons[activeSlot].focus();
+      renderCards();
+      refreshCardResult();
+      renderActions();
+    });
+    $("target").addEventListener("change", event => {
+      selectedTargets[street] = Number(event.target.value);
+      renderTarget();
+    });
+    $("max-target").addEventListener("click", () => {
+      selectedTargets[street] = result.targets[0].goal;
+      $("target").value = selectedTargets[street];
+      $("target").focus();
+      renderTarget();
+    });
+    $("sample").addEventListener("click", () => {
+      if (street === PREFLOP) {
+        cards[0] = deck.find(card => card.id === "K♠");
+        cards[1] = deck.find(card => card.id === "9♥");
+        position = positions.find(item => item.code === "BTN");
+        showStreet(PREFLOP);
+      } else {
+        cards = ["A♥", "J♥", "Q♥", "7♥", "2♣", null, null].map(id => deck.find(card => card.id === id) ?? null);
+        bets[0] = { bank: "100", hero: "20", opponents: ["60"], call: "" };
+        showStreet(0);
+      }
+      streetButtons.find(button => Number(button.dataset.street) === street).focus();
+    });
+    $("reset").addEventListener("click", () => {
+      cards = Array(7).fill(null);
+      bets = cardCounts.map(freshStreet);
+      selectedTargets = Array(3).fill(null);
+      activeSuit = 0;
+      position = null;
+      showStreet(PREFLOP);
+      slotButtons[0].focus();
+    });
+
+    showStreet(PREFLOP);
+  </script>
+</body>
+</html>
