@@ -62,9 +62,12 @@
     .table-cards { display: grid; grid-template-columns: 2fr 5fr; gap: clamp(12px, 2.8vw, 40px); }
     .table-cards.preflop { display: block; width: min(100%, 180px); }
     .position-picker { margin-bottom: 15px; }
-    .position-buttons { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-width: 430px; }
+    .table-size { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; color: #d3e2d8; }
+    .table-size select { width: auto; margin: 0; }
+    .position-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(59px, 1fr)); gap: 6px; max-width: 555px; }
     .position-buttons button { padding-inline: 4px; background: #153329; border-color: #698777; }
     .position-buttons button[aria-pressed="true"] { color: #242519; background: var(--accent); border-color: var(--accent); }
+    .turn-order { color: #c1d5c9; font-size: .79rem; margin-top: 6px; }
     .hole, .board { min-width: 0; }
     .table-label { font-weight: 650; font-size: .8rem; color: #d3e2d8; margin-bottom: 7px; }
     .slots { display: grid; gap: 6px; }
@@ -241,8 +244,16 @@
         <section class="table" aria-labelledby="table-title">
           <h2 class="table-title" id="table-title">Карты</h2>
           <div class="position-picker" id="position-picker" hidden>
+            <label class="table-size">Игроков за столом, включая вас
+              <select id="table-size">
+                <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                <option value="5">5</option><option value="6">6</option><option value="7">7</option>
+                <option value="8" selected>8</option><option value="9">9</option><option value="10">10</option>
+              </select>
+            </label>
             <p class="table-label" id="position-label">Моя позиция</p>
             <div class="position-buttons" id="positions" role="group" aria-labelledby="position-label"></div>
+            <p class="turn-order" id="turn-order" aria-live="polite"></p>
           </div>
           <div class="table-cards" id="table-cards">
             <div class="hole">
@@ -364,8 +375,10 @@
       <p>Ауты — карты, которые сразу дают выбранную комбинацию или сильнее. По умолчанию выбрана сильнейшая комбинация, которую можно собрать одной картой. Точный шанс на флопе учитывает также пары карт, которые собирают комбинацию только вместе. Для оценки шансов выиграть банк нужны карты или диапазоны соперников.</p>
       <p>Для подсказки порог колла равен сумме колла, делённой на доступный банк после колла. На флопе сравнение по аутам смотрит на одну карту, а при закрытых торгах — на обе. Оценка по диапазону показывает долю банка на вскрытии с учётом дележа. Модель использует один выбранный диапазон для всех активных соперников. До ривера в этих процентах нет будущих ставок.</p>
       <p>Ориентиры размера — 2,5 ББ для первого открытия, 3 ББ плюс 1 ББ за лимпера для изоляции и примерно 3 размера первого рейза плюс один за каждого коллера для ререйза. На ривере с гарантированно лучшей рукой ориентир для ставки — половина банка, для рейза — утроенная ставка соперника. Сумма рейза указана как итоговый размер вашей ставки на улице.</p>
+      <p>Кнопки позиций идут в порядке первоначального хода на префлопе. Для короткого стола название позиции сохраняется по месту относительно баттона. Например, за столом на пятерых HJ ходит первым и выполняет роль UTG. Для LJ используется диапазон MP с вашего фото, а для UTG+1 и UTG+2 — диапазон UTG (EP). Чарт содержит отдельные диапазоны по этим группам позиций.</p>
       <p><a href="https://worldpokerfederation.org/poker/how-to-play-poker/strategy/pot-odds-in-poker-complete-guide/" target="_blank" rel="noopener noreferrer">World Poker Federation · шансы банка</a> · <a href="https://www.pokerstars.com/poker/learn/lesson/calculating-outs/" target="_blank" rel="noopener noreferrer">PokerStars Learn · ауты и правило 4 и 2</a></p>
       <p><a href="https://upswingpoker.com/podcast/ep29-pfr-sizing/" target="_blank" rel="noopener noreferrer">Upswing Poker · размеры ставок на префлопе</a> · <a href="https://www.pokerstars.com/help/articles/poker-rules-master/229183/" target="_blank" rel="noopener noreferrer">PokerStars · правила рейза</a></p>
+      <p><a href="https://upswingpoker.com/wp-content/uploads/2018/02/Preflop-Guide-for-RFI-v21-1.pdf#page=3" target="_blank" rel="noopener noreferrer">Upswing Poker · порядок позиций</a> · <a href="https://rec.poker/announcements/blog/nomenclature-for-table-position-in-poker/" target="_blank" rel="noopener noreferrer">RecPoker · названия мест за коротким столом</a></p>
     </details>
   </main>
 
@@ -392,13 +405,27 @@
     const PREFLOP = -1;
     const slotStreets = [PREFLOP, PREFLOP, 0, 0, 0, 1, 2];
     const cardCounts = [5, 6, 7];
-    const positions = [
-      { code: "UTG", name: "UTG (EP)", description: "Ранняя позиция" },
-      { code: "MP", name: "MP", description: "Средняя позиция" },
-      { code: "HJ", name: "HJ", description: "Хайджек" },
-      { code: "CO", name: "CO", description: "Катофф" },
-      { code: "BTN", name: "BTN (BU)", description: "Баттон" },
+    const earlySeats = [
+      { code: "UTG", range: "UTG", name: "UTG (EP)", description: "Ранняя позиция" },
+      { code: "UTG+1", range: "UTG", name: "UTG+1", description: "Вторая ранняя позиция" },
+      { code: "UTG+2", range: "UTG", name: "UTG+2", description: "Третья ранняя позиция" },
+      { code: "MP", range: "MP", name: "MP", description: "Средняя позиция" },
     ];
+    const lateSeats = [
+      { code: "LJ", range: "MP", name: "LJ", description: "Лоуджек, MP по чарту" },
+      { code: "HJ", range: "HJ", name: "HJ", description: "Хайджек" },
+      { code: "CO", range: "CO", name: "CO", description: "Катофф" },
+      { code: "BTN", range: "BTN", name: "BTN (BU)", description: "Баттон" },
+      { code: "SB", name: "SB", description: "Малый блайнд" },
+      { code: "BB", name: "BB", description: "Большой блайнд" },
+    ];
+    const headsUpButton = { code: "BTN/SB", name: "BTN/SB", description: "Баттон и малый блайнд" };
+
+    function tablePositions(playerCount) {
+      if (playerCount === 2) return [headsUpButton, lateSeats.at(-1)];
+      const extraSeats = playerCount - lateSeats.length;
+      return [...earlySeats.slice(0, Math.max(0, extraSeats)), ...lateSeats.slice(Math.max(0, -extraSeats))];
+    }
 
     // MAXEV photo, rows and columns A down to 2. Pairs are on the diagonal,
     // suited hands above it. R = orange, G = turquoise, . = dark.
@@ -708,6 +735,7 @@
     let street = PREFLOP;
     let activeSlot = 0;
     let activeSuit = 0;
+    let playerCount = Number($("table-size").value);
     let position = null;
     let selectedTargets = Array(3).fill(null);
     let result;
@@ -743,11 +771,12 @@
       return button;
     });
 
-    const positionButtons = positions.map(item => {
+    const positionButtons = new Map([...earlySeats, ...lateSeats, headsUpButton].map(item => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "action";
       button.textContent = item.code;
+      button.dataset.position = item.code;
       button.title = item.name + " · " + item.description;
       button.setAttribute("aria-label", button.title);
       button.addEventListener("click", () => {
@@ -756,9 +785,17 @@
         renderDecision();
         renderActions();
       });
-      $("positions").append(button);
-      return button;
-    });
+      return [item.code, button];
+    }));
+
+    function renderTablePositions() {
+      const seats = tablePositions(playerCount);
+      if (!seats.includes(position)) position = null;
+      $("positions").replaceChildren(...seats.map(seat => positionButtons.get(seat.code)));
+      const first = seats[0].code;
+      $("turn-order").textContent = "Порядок хода слева направо. Первым ходит " +
+        first + (playerCount >= 4 && playerCount <= 6 ? " (UTG)" : "") + ".";
+    }
 
     const suitButtons = suits.map((suit, index) => {
       const button = document.createElement("button");
@@ -852,7 +889,7 @@
     }
 
     function renderPreflop() {
-      positionButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(position === positions[index])));
+      positionButtons.forEach((button, code) => button.setAttribute("aria-pressed", String(position?.code === code)));
       const haveCards = Boolean(cards[0] && cards[1]);
       const decision = $("preflop-decision");
       const empty = $("preflop-empty");
@@ -864,7 +901,13 @@
         return;
       }
 
-      const hand = classifyPreflop(position.code, cards[0], cards[1]);
+      if (!position.range) {
+        decision.hidden = true;
+        empty.hidden = false;
+        empty.textContent = "У чарта на фото нет диапазона для " + position.name + ".";
+        return;
+      }
+      const hand = classifyPreflop(position.range, cards[0], cards[1]);
       decision.dataset.action = hand.action;
       $("preflop-hand").textContent = hand.hand + " · " + hand.type + " · " + position.name;
       if (hand.action === "R") {
@@ -1015,7 +1058,13 @@
       const price = amountDue + blindSize;
       if (opening) {
         if (!position) return showDecision("Выберите позицию", "Для первого входа используется ваш префлоп-чарт.");
-        const hand = classifyPreflop(position.code, ...known);
+        if (!position.range) {
+          if (position.code === "BB" && blind && money.call === 0 && !closed) {
+            return showDecision("Чек доступен", "Ваш большой блайнд уже внесён, и повышения нет.", "", position.name);
+          }
+          return showDecision("Для этой позиции нужен чарт", "В вашем чарте нет диапазона открытия для " + position.name + ".", "", position.name);
+        }
+        const hand = classifyPreflop(position.range, ...known);
         const limpers = blind > 0 ? money.active.filter(bet => bet === blind).length : 0;
         const opened = hand.action === "R";
         if (closed) return showDecision("Доплаты нет", "Стек уже в банке. Дождитесь следующей карты.");
@@ -1219,6 +1268,12 @@
       renderMoney();
       renderActions();
     });
+    $("table-size").addEventListener("change", event => {
+      playerCount = Number(event.target.value);
+      renderTablePositions();
+      refreshCardResult();
+      renderActions();
+    });
     $("closed-action").addEventListener("change", event => {
       bets[street].closed = event.target.checked;
       renderDecision();
@@ -1270,7 +1325,7 @@
       if (street === PREFLOP) {
         cards[0] = deck.find(card => card.id === "K♠");
         cards[1] = deck.find(card => card.id === "9♥");
-        position = positions.find(item => item.code === "BTN");
+        position = playerCount === 2 ? headsUpButton : lateSeats.find(item => item.code === "BTN");
         showStreet(PREFLOP);
       } else {
         cards = ["A♥", "J♥", "Q♥", "7♥", "2♣", null, null].map(id => deck.find(card => card.id === id) ?? null);
@@ -1290,6 +1345,7 @@
       slotButtons[0].focus();
     });
 
+    renderTablePositions();
     showStreet(PREFLOP);
   </script>
 </body>
