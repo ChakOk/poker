@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Шансы банка и ауты · Техасский холдем</title>
+  <title>Помощник · Техасский холдем</title>
   <style>
     :root {
       --background: #101a17;
@@ -34,11 +34,11 @@
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     button:disabled { cursor: default; opacity: .46; }
     a { color: var(--accent); text-underline-offset: .2em; }
-    .wrap { max-width: 1240px; margin: auto; padding: 38px 28px 30px; }
-    .page-header { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 26px; }
+    .wrap { max-width: 1240px; margin: auto; padding: 22px 28px 30px; overflow-wrap: anywhere; }
+    .page-header { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 18px; }
     .game { color: var(--accent); font-size: .88rem; font-weight: 650; }
     .game span { margin-right: .25em; font-size: 1.14em; }
-    h1 { font: 400 clamp(2.15rem, 5vw, 3.8rem)/1.04 var(--serif); margin-top: 6px; letter-spacing: -.042em; }
+    h1 { font: 400 clamp(1.7rem, 4vw, 2.85rem)/1.04 var(--serif); margin-top: 6px; letter-spacing: -.042em; }
     h2 { font: 400 1.65rem/1.15 var(--serif); letter-spacing: -.022em; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .action, .icon, .suit-toggle {
@@ -46,6 +46,7 @@
     }
     .action { min-height: 39px; padding: 6px 12px; font-size: .84rem; font-weight: 650; }
     .action:not(:disabled):hover, .icon:not(:disabled):hover, .suit-toggle:hover { border-color: var(--accent); color: var(--accent); }
+    .quick { display: none; }
     .street-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 5px; background: #16231d; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 18px; }
     .street {
       min-height: 45px; color: var(--muted); font-weight: 650; background: transparent; border: 0; border-radius: 6px;
@@ -57,14 +58,23 @@
     .layout { display: grid; grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr); align-items: start; gap: 18px; }
     .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
     .cards-panel { overflow: hidden; }
+    .left-column { display: grid; min-width: 0; gap: 16px; }
+    .seating { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+    .seating label { display: grid; align-content: end; color: #d3e2d8; }
+    .seating input, .seating select { font-size: 1rem; }
+    .seat span, .seat small, .opponent span { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+    .seat small { font-size: .73rem; font-weight: 500; opacity: .9; }
+    .seat[aria-pressed="true"]:hover { color: #242519; }
+    .settings input[type="radio"] { min-height: 0; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+    .settings .check-label { cursor: pointer; }
     .table { background: var(--felt); padding: 20px 24px 23px; border-bottom: 1px solid var(--line); }
-    .table-title { margin-bottom: 17px; }
     .table-cards { display: grid; grid-template-columns: 2fr 5fr; gap: clamp(12px, 2.8vw, 40px); }
-    .table-cards.preflop { display: block; width: min(100%, 180px); }
+    .table-cards.preflop { display: block; width: min(100%, 156px); }
     .position-picker { margin-bottom: 15px; }
-    .table-size { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; color: #d3e2d8; }
-    .table-size select { width: auto; margin: 0; }
-    .position-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(59px, 1fr)); gap: 6px; max-width: 555px; }
+    .position-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .position-buttons:has(> :nth-child(9)), .position-buttons:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .position-buttons:has(> :nth-child(6):last-child), .position-buttons:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .position-buttons:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .position-buttons button { padding-inline: 4px; background: #153329; border-color: #698777; }
     .position-buttons button[aria-pressed="true"] { color: #242519; background: var(--accent); border-color: var(--accent); }
     .turn-order { color: #c1d5c9; font-size: .79rem; margin-top: 6px; }
@@ -109,7 +119,7 @@
     .deck-card.used { color: #a7b3a8; background: #25372d; border-color: #506256; box-shadow: none; }
     .deck-card.selected { box-shadow: inset 0 0 0 1px var(--accent); border-color: var(--accent); color: var(--accent); }
     .suit-tabs { display: none; }
-    .aside { display: grid; gap: 16px; }
+    .aside { display: grid; min-width: 0; gap: 16px; }
     .block { padding: 18px 20px 20px; }
     .block-title { margin-bottom: 12px; }
     .preflop-decision { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: #15241d; }
@@ -130,10 +140,9 @@
     .model-controls select { margin-top: 4px; }
     .check-label { display: flex; align-items: center; gap: 6px; }
     input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; margin: 0; accent-color: var(--accent); }
-    .opponent-entry { min-width: 0; flex: 1; }
-    .opponent-entry .check-label { margin-top: 4px; font-size: .74rem; }
     .stat-line { margin-top: 8px; color: var(--muted); font-size: .8rem; }
     .hint { margin-top: 7px; color: var(--muted); font-size: .78rem; }
+    .fields > label { display: grid; align-content: end; }
     .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
     label { color: var(--muted); font-size: .8rem; font-weight: 600; }
     label input, label select { margin-top: 4px; }
@@ -144,11 +153,21 @@
     input { font: 600 .95rem/1.25 var(--sans); font-variant-numeric: tabular-nums; }
     input::placeholder { opacity: 1; color: #a5b6ab; }
     input[aria-invalid="true"] { border-color: #f3a09d; }
-    .opponent-list { display: grid; gap: 8px; }
-    .opponent { display: flex; align-items: end; gap: 5px; min-width: 0; }
-    .opponent label { flex: 1; min-width: 0; }
-    .icon { width: 29px; height: 38px; flex: 0 0 auto; padding: 0; }
-    .add-opponent { justify-self: start; margin-top: 8px; }
+    .rivals-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 12px 0 7px; font-size: .8rem; }
+    .rivals-head strong { margin-right: auto; }
+    .rivals-head button { font-size: .76rem; min-height: 32px; padding: 3px 8px; }
+    .opponent-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px; }
+    .opponent { display: grid; gap: 3px; min-width: 0; }
+    .opponent label { min-width: 0; color: var(--text); font-weight: 500; padding: 3px 0; cursor: pointer; }
+    .opponent:has(input[type="checkbox"]:not(:checked)) label { color: var(--muted); text-decoration: line-through; }
+    .opponent input[type="checkbox"] { flex-shrink: 0; }
+    .carry { font-size: .84rem; margin-bottom: 10px; color: var(--accent); }
+    .step { margin-top: 13px; }
+    .advance { width: 100%; padding: 11px; background: var(--accent); color: #242519; font-weight: 700; border: 0; border-radius: 8px; }
+    .advance:not(:disabled):hover { background: #ffe2aa; }
+    #undo { margin-top: 7px; }
+    #equity { color: #a9ddd0; }
+    #saved { margin-top: 18px; }
     .input-error { color: #ffc0bc; margin-top: 7px; font-size: .8rem; }
     .money-result { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
     .amounts { display: flex; flex-wrap: wrap; gap: 4px 15px; color: var(--muted); font-size: .8rem; }
@@ -184,23 +203,45 @@
       .wrap { max-width: 625px; padding: 23px 15px; }
       .page-header { align-items: start; flex-direction: column; gap: 13px; margin-bottom: 17px; }
       .layout { grid-template-columns: 1fr; gap: 13px; }
-      .street-nav { margin-bottom: 13px; }
+      .rail { position: sticky; top: 0; z-index: 3; background: var(--background); margin-bottom: 12px; }
+      .street-nav { margin-bottom: 0; }
+      .street { min-height: 36px; }
+      .quick { display: grid; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 0 8px; border: 0; background: transparent; color: var(--muted); font-size: .73rem; }
+      .quick strong { display: block; font-size: clamp(.8rem, 3.5vw, .98rem); color: var(--text); font-variant-numeric: tabular-nums; }
+      #quick-price { color: var(--accent); }
+      #quick-equity { color: #a9ddd0; }
+      html { scroll-padding-top: 114px; }
+      .picker.complete .deck, .picker.complete .suit-tabs { display: none; }
+      .picker.complete { padding-block: 9px; }
+      .picker.complete .picker-head { margin: 0; }
+      .picker.complete .picker-prompt { min-height: 0; }
       .street { gap: 5px; }
       .street small { font-size: .69rem; }
       .slot { height: clamp(58px, 14vw, 95px); }
       .deck-card .pip { display: inline; }
-      .aside { display: contents; }
+      .aside, .left-column { display: contents; }
       .cards-panel { grid-row: 1; }
       .money-panel { grid-row: 2; }
       .outs-panel, .preflop-panel { grid-row: 3; }
     }
     @media (max-width: 540px) {
       .wrap { padding-inline: 12px; }
-      .street { font-size: .86rem; }
+      .street { font-size: clamp(.74rem, 3.5vw, .86rem); padding-inline: 1px; white-space: nowrap; }
+      .street-nav { grid-template-columns: 1.24fr 1fr 1fr 1fr; gap: 2px; }
+      .action { padding-inline: 9px; }
+      .actions { gap: 5px; }
+      .actions button { font-size: .77rem; }
       .street small { display: none; }
       .table, .picker, .block { padding-left: 13px; padding-right: 13px; }
       .table { padding-top: 15px; padding-bottom: 14px; }
-      .table-title { margin-bottom: 11px; }
+      .seating { gap: 5px; }
+      .seating label { font-size: .75rem; }
+      .position-buttons:has(> :nth-child(9)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .position-buttons:has(> :nth-child(10)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .seat { font-size: .77rem; }
+      .seat small { font-size: .68rem; }
+      .opponent label { min-height: 32px; }
+      .opponent input[type="checkbox"] { width: 20px; height: 20px; }
       .table-cards { gap: 10px; }
       .board .slots, .flop-slots, .hole .slots { gap: 4px; }
       .picker-head { align-items: start; }
@@ -224,36 +265,57 @@
     <header class="page-header">
       <div>
         <p class="game"><span aria-hidden="true">♠</span> Техасский холдем</p>
-        <h1>Шансы банка и ауты</h1>
+        <h1>Помощник по холдему</h1>
       </div>
       <div class="actions">
-        <button id="sample" class="action" type="button">Загрузить пример</button>
+        <button id="sample" class="action" type="button">Пример</button>
+        <button id="restore" class="action" type="button" hidden>Вернуть</button>
         <button id="reset" class="action" type="button" disabled>Новая раздача</button>
       </div>
     </header>
 
+    <div class="rail">
     <nav class="street-nav" aria-label="Улица">
       <button class="street" type="button" data-street="-1" aria-pressed="true">Префлоп <small>2 карты руки</small></button>
-      <button class="street" type="button" data-street="0" aria-pressed="false">Флоп <small>3 карты</small></button>
-      <button class="street" type="button" data-street="1" aria-pressed="false">Тёрн <small>4 карты</small></button>
-      <button class="street" type="button" data-street="2" aria-pressed="false">Ривер <small>5 карт</small></button>
+      <button class="street" type="button" data-street="0" aria-pressed="false">Флоп <small>+3 карты</small></button>
+      <button class="street" type="button" data-street="1" aria-pressed="false">Тёрн <small>+1 карта</small></button>
+      <button class="street" type="button" data-street="2" aria-pressed="false">Ривер <small>+1 карта</small></button>
     </nav>
+    <button class="quick" type="button" id="quick" aria-label="Перейти к расчёту">
+      <span>Банк<strong id="quick-pot"></strong></span>
+      <span>Колл<strong id="quick-call"></strong></span>
+      <span>Эквити<strong id="quick-equity"></strong></span>
+      <span>Порог<strong id="quick-price"></strong></span>
+    </button>
+    </div>
 
     <div class="layout">
+      <div class="left-column">
       <div class="cards-panel panel">
         <section class="table" aria-labelledby="table-title">
-          <h2 class="table-title" id="table-title">Карты</h2>
+          <div class="result-head">
+            <h2 id="table-title">За столом</h2>
+            <span class="current-hand" id="table-info"></span>
+          </div>
           <div class="position-picker" id="position-picker" hidden>
-            <label class="table-size">Игроков за столом, включая вас
+            <div class="seating">
+              <label>Всего мест
               <select id="table-size">
                 <option value="2">2</option><option value="3">3</option><option value="4">4</option>
                 <option value="5">5</option><option value="6">6</option><option value="7">7</option>
                 <option value="8" selected>8</option><option value="9">9</option><option value="10">10</option>
               </select>
-            </label>
-            <p class="table-label" id="position-label">Моя позиция</p>
+              </label>
+              <label>Большой блайнд<input id="big-blind" type="text" inputmode="decimal" autocomplete="off" placeholder="ББ"></label>
+              <label>Малый блайнд<input id="small-blind" type="text" inputmode="decimal" autocomplete="off" placeholder="½ ББ"></label>
+            </div>
+            <p class="table-label" id="position-label">Выберите дилера · места по часовой стрелке</p>
             <div class="position-buttons" id="positions" role="group" aria-labelledby="position-label"></div>
             <p class="turn-order" id="turn-order" aria-live="polite"></p>
+            <details class="settings" id="seat-settings">
+              <summary>Имена и моё место</summary>
+              <div id="seat-names" class="fields"></div>
+            </details>
           </div>
           <div class="table-cards" id="table-cards">
             <div class="hole">
@@ -281,56 +343,6 @@
         </section>
       </div>
 
-      <div class="aside">
-        <section class="block panel money-panel" id="money-panel" aria-labelledby="money-title">
-          <h2 class="block-title" id="money-title">Банк и ставки</h2>
-          <div class="fields">
-            <label><span id="bank-label">Банк в начале улицы</span><input id="bank" type="text" inputmode="decimal" autocomplete="off"></label>
-            <label>Моя внесённая ставка<input id="hero-bet" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label>
-            <div id="opponents" class="opponent-list"></div>
-            <label>Доплатить для колла<input id="call" type="text" inputmode="decimal" autocomplete="off" aria-describedby="bet-hint"></label>
-            <label id="blind-field" hidden>Большой блайнд (ББ)<input id="big-blind" type="text" inputmode="decimal" autocomplete="off" placeholder="Например, 25"></label>
-            <label id="preflop-action-field" hidden>Чужое повышение<select id="raise-stage">
-              <option value="open">Первый рейз</option>
-              <option value="reraise">Уже был ререйз</option>
-            </select></label>
-          </div>
-          <button id="add-opponent" class="action add-opponent" type="button">+ Соперник</button>
-          <p class="hint" id="bet-hint">Укажите, сколько каждый уже внёс на этой улице. Колл считается автоматически, пока поле пустое.</p>
-          <p class="input-error" id="money-error" role="alert" hidden></p>
-
-          <div class="analysis-section" aria-labelledby="analysis-title">
-            <h3 id="analysis-title">Что делать</h3>
-            <div class="preflop-decision" id="decision" aria-live="polite">
-              <p class="preflop-hand" id="decision-basis"></p>
-              <p class="preflop-verdict" id="decision-title"></p>
-              <p class="hint" id="decision-detail"></p>
-              <p class="stat-line" id="decision-stats" hidden></p>
-            </div>
-            <div class="model-controls" id="model-controls">
-              <label>Как оценить руку<select id="equity-mode"></select></label>
-              <label id="bluff-label" hidden>Руки слабее топ-пары в модели, %<input id="bluffs" type="number" min="0" max="100" step="1" value="25"></label>
-            </div>
-          </div>
-
-          <div class="money-result" aria-live="polite">
-            <p class="amounts"><span>Банк до колла <strong id="pot-before">—</strong></span><span>Колл <strong id="call-total">—</strong></span></p>
-            <div class="chance-grid">
-              <div class="chance"><span>Колл ÷ банк до колла</span><strong id="requested-odds">—</strong></div>
-              <div class="chance standard"><span>Стандартные шансы банка</span><strong id="standard-odds">—</strong></div>
-            </div>
-          </div>
-          <details class="settings">
-            <summary>Олл-ин и размер стека</summary>
-            <div class="fields">
-              <label>Мой остаток стека<input id="stack" type="text" inputmode="decimal" autocomplete="off" placeholder="Необязательно"></label>
-              <label>Банк, который могу выиграть<input id="eligible-pot" type="text" inputmode="decimal" autocomplete="off" placeholder="До колла"></label>
-            </div>
-            <p class="hint">Для короткого олл-ина укажите доступный банк до вашего колла, исключив недоступные побочные банки и суммы, которые вернут сопернику.</p>
-            <label class="check-label"><input id="closed-action" type="checkbox">После колла торгов больше не будет (олл-ин)</label>
-          </details>
-        </section>
-
         <section class="block panel preflop-panel" id="preflop-panel" aria-labelledby="preflop-title" hidden>
           <h2 class="block-title" id="preflop-title">Вход в раздачу</h2>
           <div id="preflop-result" aria-live="polite">
@@ -341,7 +353,7 @@
               <p class="hint" id="preflop-detail"></p>
             </div>
           </div>
-          <p class="hint">Чарт MAXEV с вашего фото для первого входа в банк, когда до вас все сбросили.</p>
+          <p class="hint">Чарт MAXEV для первого входа в банк, когда до вас все сбросили.</p>
         </section>
 
         <section class="block panel outs-panel" id="outs-panel" aria-labelledby="outs-title">
@@ -367,15 +379,78 @@
           </div>
         </section>
       </div>
+      <div class="aside">
+        <section class="block panel money-panel" id="money-panel" aria-labelledby="money-title">
+          <h2 class="block-title" id="money-title">Банк и ставки</h2>
+          <p class="carry" id="carry" hidden></p>
+          <div class="fields">
+            <label><span id="bank-label">Банк в начале улицы</span><input id="bank" type="text" inputmode="decimal" autocomplete="off"></label>
+            <label>Я уже внёс<input id="hero-bet" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+            <label>Доплатить за колл<input id="call" type="text" inputmode="decimal" autocomplete="off" aria-describedby="bet-hint"></label>
+            <label>Остаток стека<input id="stack" type="text" inputmode="decimal" autocomplete="off" placeholder="Необязательно"></label>
+            <label id="preflop-action-field" hidden>Чужое повышение<select id="raise-stage">
+              <option value="open">Первый рейз</option>
+              <option value="reraise">Уже был ререйз</option>
+            </select></label>
+          </div>
+          <div class="rivals-head"><strong id="active-count"></strong><button type="button" class="action" id="only-bets">Только со ставкой</button><button type="button" class="action" id="all-live">Все</button></div>
+          <div id="opponents" class="opponent-list"></div>
+          <p class="hint" id="bet-hint">Укажите, сколько каждый уже внёс на этой улице. Колл считается автоматически, пока поле пустое.</p>
+          <p class="input-error" id="money-error" role="alert" hidden></p>
+
+          <div class="money-result" aria-live="polite">
+            <p class="amounts"><span>Банк <strong id="pot-before">—</strong></span><span>Колл <strong id="call-total">—</strong></span><span>Остаток <strong id="stack-total">—</strong></span></p>
+            <div class="chance-grid">
+              <div class="chance"><span>Моё эквити</span><strong id="equity">—</strong></div>
+              <div class="chance standard"><span>Порог колла</span><strong id="standard-odds">—</strong></div>
+            </div>
+            <p class="hint" id="formula"></p>
+          </div>
+
+          <div class="analysis-section" aria-labelledby="analysis-title">
+            <h3 id="analysis-title">Что делать</h3>
+            <div class="preflop-decision" id="decision" aria-live="polite">
+              <p class="preflop-hand" id="decision-basis"></p>
+              <p class="preflop-verdict" id="decision-title"></p>
+              <p class="hint" id="decision-detail"></p>
+              <p class="stat-line" id="decision-stats" hidden></p>
+            </div>
+            <div class="model-controls" id="model-controls">
+              <label>Диапазон соперников<select id="equity-mode"></select></label>
+              <label id="bluff-label" hidden>Руки слабее топ-пары в модели, %<input id="bluffs" type="number" min="0" max="100" step="1" value="25"></label>
+            </div>
+          </div>
+
+          <div class="step">
+            <button type="button" class="advance" id="advance"></button>
+            <button type="button" class="action" id="undo" hidden>Отменить колл</button>
+            <p class="hint" id="preview"></p>
+          </div>
+          <details class="settings">
+            <summary>Олл-ин и доступный банк</summary>
+            <div class="fields">
+              <label>Банк, который могу выиграть<input id="eligible-pot" type="text" inputmode="decimal" autocomplete="off" placeholder="До колла"></label>
+            </div>
+            <p class="hint">Вводите остаток после уже внесённых фишек, до колла. Пустое поле продолжает расчёт с прошлой улицы.</p>
+            <p class="hint">Для короткого олл-ина укажите доступный банк до вашего колла, исключив недоступные побочные банки и суммы, которые вернут сопернику.</p>
+            <label class="check-label"><input id="closed-action" type="checkbox">После колла торгов больше не будет (олл-ин)</label>
+          </details>
+        </section>
+
+      </div>
     </div>
 
+    <p id="saved" class="hint" role="status"></p>
     <details class="help">
       <summary>Как считаются шансы</summary>
-      <p>По вашей формуле колл делится на банк до колла. Это банк в начале улицы плюс все уже внесённые ставки. В стандартной формуле в знаменатель добавляется и ваш колл. Банк следующей улицы складывается из уже внесённых сумм. Укажите итоговые ставки предыдущей улицы или введите фактический банк новой улицы вручную.</p>
+      <p>Задайте имена по часовой стрелке и отметьте своё место. Нажмите на место дилера. Кнопка «Новая раздача» сдвигает баттон на одно место, оставляет имена и блайнды и очищает карты и ставки. Раздача сохраняется локально на этом устройстве.</p>
+      <p>Порог колла в фишках равен доплате, делённой на доступный банк после колла. Если сейчас в банке 180, колл 40 требует 40 / 220 ≈ 18,18% эквити. Комиссия и турнирные выплаты не учитываются.</p>
+      <p>Вкладки только переключают улицы. Кнопка колла учитывает доплату один раз. Чтобы отменить её, вернитесь на предыдущую улицу. Укажите фактические взносы остальных игроков, включая блайнды. Их будущие коллы программа не предполагает. Снятая галочка убирает игрока со следующих улиц, его фишки остаются в банке.</p>
+      <p>При колле с указанным доступным банком на следующую улицу переходит только этот банк с вашей доплатой. Чтобы исправить банк или стек, введите фактическую сумму. Очистите поле для возврата к автоматическому расчёту. При нескольких побочных банках оценка эквити приблизительна, отдельные составы претендентов не моделируются.</p>
       <p>Ауты — карты, которые сразу дают выбранную комбинацию или сильнее. По умолчанию выбрана сильнейшая комбинация, которую можно собрать одной картой. Точный шанс на флопе учитывает также пары карт, которые собирают комбинацию только вместе. Для оценки шансов выиграть банк нужны карты или диапазоны соперников.</p>
-      <p>Для подсказки порог колла равен сумме колла, делённой на доступный банк после колла. На флопе сравнение по аутам смотрит на одну карту, а при закрытых торгах — на обе. Оценка по диапазону показывает долю банка на вскрытии с учётом дележа. Модель использует один выбранный диапазон для всех активных соперников. До ривера в этих процентах нет будущих ставок.</p>
+      <p>Эквити — средняя доля банка с учётом дележа. На тёрне и ривере против одного соперника перебираются все допустимые руки и оставшиеся карты стола. Знак ≈ означает симуляцию до 4 000 раздач. У всех оставшихся соперников общий выбранный диапазон. Модель «Топ-пара+» заново оценивает руки на каждой улице. До вскрытия возможны новые ставки.</p>
       <p>Ориентиры размера — 2,5 ББ для первого открытия, 3 ББ плюс 1 ББ за лимпера для изоляции и примерно 3 размера первого рейза плюс один за каждого коллера для ререйза. На ривере с гарантированно лучшей рукой ориентир для ставки — половина банка, для рейза — утроенная ставка соперника. Сумма рейза указана как итоговый размер вашей ставки на улице.</p>
-      <p>Кнопки позиций идут в порядке первоначального хода на префлопе. Для короткого стола название позиции сохраняется по месту относительно баттона. Например, за столом на пятерых HJ ходит первым и выполняет роль UTG. Для LJ используется диапазон MP с вашего фото, а для UTG+1 и UTG+2 — диапазон UTG (EP). Чарт содержит отдельные диапазоны по этим группам позиций.</p>
+      <p>Кнопки позиций идут в порядке первоначального хода на префлопе. Для короткого стола название позиции сохраняется по месту относительно баттона. Например, за столом на пятерых HJ ходит первым и выполняет роль UTG. Для LJ используется диапазон MP, а для UTG+1 и UTG+2 — диапазон UTG (EP). Чарт содержит отдельные диапазоны по этим группам позиций.</p>
       <p><a href="https://worldpokerfederation.org/poker/how-to-play-poker/strategy/pot-odds-in-poker-complete-guide/" target="_blank" rel="noopener noreferrer">World Poker Federation · шансы банка</a> · <a href="https://www.pokerstars.com/poker/learn/lesson/calculating-outs/" target="_blank" rel="noopener noreferrer">PokerStars Learn · ауты и правило 4 и 2</a></p>
       <p><a href="https://upswingpoker.com/podcast/ep29-pfr-sizing/" target="_blank" rel="noopener noreferrer">Upswing Poker · размеры ставок на префлопе</a> · <a href="https://www.pokerstars.com/help/articles/poker-rules-master/229183/" target="_blank" rel="noopener noreferrer">PokerStars · правила рейза</a></p>
       <p><a href="https://upswingpoker.com/wp-content/uploads/2018/02/Preflop-Guide-for-RFI-v21-1.pdf#page=3" target="_blank" rel="noopener noreferrer">Upswing Poker · порядок позиций</a> · <a href="https://rec.poker/announcements/blog/nomenclature-for-table-position-in-poker/" target="_blank" rel="noopener noreferrer">RecPoker · названия мест за коротким столом</a></p>
@@ -580,32 +655,73 @@
       return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
     }
 
-    function calculateMoney(streets, street, blind = 0) {
+    // Seat IDs stay fixed clockwise. Only the button moves between hands.
+    function seatRole(seat, dealer, size) {
+      const roles = tablePositions(size);
+      const button = size === 2 ? 0 : size - 3;
+      return roles[(button + seat - dealer + size) % size];
+    }
+
+    function forcedBet(role, big, small) {
+      if (role === "BB") return big;
+      return role === "SB" || role === "BTN/SB" ? small : 0;
+    }
+
+    const freshStreet = () => ({
+      bank: "", hero: "", opponents: {}, folded: {}, call: "", stack: "", eligible: "",
+      closed: false, paid: null, raiseStage: "open", mode: null, bluffs: null,
+    });
+    const freshBets = () => Object.fromEntries([PREFLOP, 0, 1, 2].map(key => [key, freshStreet()]));
+
+    // Derive each street from its predecessor. Empty fields inherit, explicit zero overrides.
+    function calculateMoney(streets, street, table) {
+      const { size, dealer, me, big, small } = table;
       const row = streets[street];
-      const bank = streets[street - 1] && !row.bank.trim()
-        ? calculateMoney(streets, street - 1, blind).before
-        : parseAmount(row.bank);
-      const hero = parseAmount(row.hero);
-      const opponents = row.opponents.map(parseAmount);
-      const active = opponents.filter((_, index) => !row.folded?.[index]);
-      const betsValid = hero !== null && opponents.every(value => value !== null);
-      const before = bank !== null && betsValid
-        ? bank + hero + opponents.reduce((sum, value) => sum + value, 0)
-        : null;
-      const highest = betsValid ? Math.max(0, ...active) : null;
-      const autoCall = highest === null ? null
-        : Math.max(0, highest - hero, street === PREFLOP && active.length ? (blind ?? 0) - hero : 0);
-      const stack = row.stack?.trim() ? parseAmount(row.stack) : null;
-      const price = row.call.trim() ? parseAmount(row.call) : autoCall;
-      const call = price === null ? null : Math.min(price, stack ?? Infinity);
-      const eligible = row.eligible?.trim() ? parseAmount(row.eligible) : null;
-      const shortCall = call !== null && autoCall !== null && call < autoCall;
-      const available = before === null || (eligible === null && shortCall) || eligible > before
-        ? null : eligible ?? before;
+      const pre = street === PREFLOP;
+      const previous = pre ? null : calculateMoney(streets, street - 1, table);
+      const seats = previous?.live ?? Array.from({ length: size }, (_, i) => i).filter(i => i !== me);
+      const live = seats.filter(i => !row.folded[i]);
+      const role = i => seatRole(i, dealer, size).code;
+      const forced = i => pre ? forcedBet(role(i), big, small) : 0;
+      const contribution = (i, raw) => raw?.trim() ? parseAmount(raw) : forced(i);
+      const hero = contribution(me, row.hero);
+      const opponents = Object.fromEntries(seats.map(i => [i, contribution(i, row.opponents[i])]));
+      const active = live.map(i => opponents[i]);
+      const bank = !pre && !row.bank.trim() ? previous.nextBank : parseAmount(row.bank);
+      const values = [bank, hero, ...Object.values(opponents)];
+      const before = values.includes(null) ? null : values.reduce((sum, v) => sum + v, 0);
+      const highest = Math.max(0, ...active);
+      const locked = previous?.lockedNext ?? false;
+      const autoCall = locked || !live.length ? 0 : Math.max(0, highest - hero, pre ? big - hero : 0);
+      const inheritedStack = previous?.nextStack ?? null;
+      const stack = row.stack.trim() ? parseAmount(row.stack)
+        : inheritedStack === null ? null : inheritedStack - hero;
+      const price = locked ? 0 : row.call.trim() ? parseAmount(row.call) : autoCall;
+      const call = price === null ? null : Math.max(0, Math.min(price, stack ?? Infinity));
+      const eligible = row.eligible.trim() ? parseAmount(row.eligible) : null;
+      const shortCall = call !== null && call < autoCall;
+      const available = eligible === null && shortCall ? null : eligible ?? before;
+      let error = "";
+      if (previous?.error) error = "Исправьте суммы на предыдущей улице.";
+      else if ([big, small, before, price].includes(null) || (row.stack.trim() && stack === null) ||
+        (row.eligible.trim() && eligible === null)) error = "Введите суммы от нуля, до двух знаков после запятой.";
+      else if (small > big) error = "Малый блайнд не может быть больше большого.";
+      else if (hero < forced(me) || seats.some(i => opponents[i] < forced(i))) error = "Взнос не может быть меньше блайнда. Очистите поле для авторасчёта.";
+      else if (stack < 0) error = "Взнос больше остатка стека. Проверьте сумму.";
+      else if (call > 0 && !live.length) error = "Не осталось соперников для колла.";
+      else if (eligible > before) error = "Доступный банк не может быть больше общего.";
+      else if (locked && (hero || Object.values(opponents).some(Boolean) || parseAmount(row.call))) error = "Торги уже закрыты. Проверьте ставки или снимите олл-ин на предыдущей улице.";
       const after = available === null || call === null ? null : available + call;
-      const requested = before > 0 && call !== null ? 100 * call / before : null;
-      const standard = after > 0 ? 100 * call / after : null;
-      return { bank, before, hero, active, highest, stack, autoCall, call, eligible, shortCall, available, requested, standard };
+      const standard = !error && after > 0 ? 100 * call / after : null;
+      // A review never posts chips. Keep a confirmed call only while its price matches.
+      const paid = !error && row.paid === call && call > 0 ? call : 0;
+      const nextStack = stack === null ? null : stack - paid;
+      // Exclude any returned overbet when carrying a confirmed short call.
+      const nextBank = error ? null : paid && eligible !== null ? eligible + paid : before + paid;
+      const lockedNext = locked || nextStack === 0 || (row.closed && (paid > 0 || call === 0));
+      const limpers = pre && big ? live.filter(i => role(i) !== "BB" && opponents[i] === big).length : 0;
+      return { seats, live, opponents, forced, bank, before, hero, active, highest, stack, autoCall,
+        call, eligible, shortCall, available, standard, error, paid, nextStack, nextBank, locked, lockedNext, limpers };
     }
 
     const preflopModels = [
@@ -655,9 +771,25 @@
       if (!primary.length && !weak.length) return null;
       const mix = !primary.length ? 1 : !weak.length ? 0 : weakShare;
       const limitedMix = mode === "mixed" && mix !== weakShare;
-      if (river && opponentCount === 1) {
-        const equityIn = list => list.reduce((sum, entry) =>
-          sum + (entry.strength < heroMade ? 1 : entry.strength === heroMade ? 0.5 : 0), 0) / list.length;
+      if (board.length >= 4 && opponentCount === 1) {
+        // At the turn each legal pair has exactly 44 possible river cards.
+        const heroByRiver = river ? [] : remaining.map(card => handStrength([...known, card]));
+        const share = (hero, rival) => hero > rival ? 1 : hero === rival ? 0.5 : 0;
+        function equityIn(list) {
+          let sum = 0;
+          for (const { first, second, strength } of list) {
+            if (river) {
+              sum += share(heroMade, strength);
+              continue;
+            }
+            const rival = [remaining[first], remaining[second], ...board];
+            for (let i = 0; i < remaining.length; i++) {
+              if (i === first || i === second) continue;
+              sum += share(heroByRiver[i], handStrength([...rival, remaining[i]]));
+            }
+          }
+          return sum / (list.length * (river ? 1 : remaining.length - 2));
+        }
         const equity = (mix < 1 ? (1 - mix) * equityIn(primary) : 0) + (mix > 0 ? mix * equityIn(weak) : 0);
         return { percent: equity * 100, exact: true, exclusiveNuts, limitedMix };
       }
@@ -673,7 +805,7 @@
       let equity = 0;
       const used = new Uint8Array(remaining.length);
       const opponents = Array(opponentCount);
-      for (let attempt = 0; total < 4000 && attempt < 40000; attempt++) {
+      for (let attempt = 0; total < 4000 && attempt < 180000; attempt++) {
         used.fill(0);
         let valid = true;
         for (let opponent = 0; opponent < opponentCount; opponent++) {
@@ -724,13 +856,23 @@
     const amount = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
     const formatChance = value => value === null ? "—" : percent.format(value / 100);
     const formatAmount = value => value === null ? "—" : amount.format(value / 100);
-    const freshStreet = () => ({
-      bank: "", hero: "", opponents: [""], folded: [false], call: "", stack: "", eligible: "",
-      closed: false, raiseStage: "open", mode: null, bluffs: "25",
-    });
-    const freshBets = () => Object.fromEntries([PREFLOP, 0, 1, 2].map(key => [key, freshStreet()]));
     let bets = freshBets();
     let bigBlind = "";
+    let smallBlind = "";
+    let me = 0;
+    let dealer = 0;
+    let names = Array(10).fill("");
+    let backup = null;
+    let demo = false;
+    const streets = ["Префлоп", "Флоп", "Тёрн", "Ривер"];
+    const seatName = i => names[i].trim() || (i === me ? "Я" : "Место " + (i + 1));
+    const roleAt = i => seatRole(i, dealer, playerCount);
+    function tableState() {
+      const big = parseAmount(bigBlind);
+      const small = smallBlind.trim() ? parseAmount(smallBlind) : Math.round(big / 2);
+      return { size: playerCount, dealer, me, big, small };
+    }
+    const currentMoney = () => calculateMoney(bets, street, tableState());
     let cards = Array(7).fill(null);
     let street = PREFLOP;
     let activeSlot = 0;
@@ -771,30 +913,79 @@
       return button;
     });
 
-    const positionButtons = new Map([...earlySeats, ...lateSeats, headsUpButton].map(item => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "action";
-      button.textContent = item.code;
-      button.dataset.position = item.code;
-      button.title = item.name + " · " + item.description;
-      button.setAttribute("aria-label", button.title);
-      button.addEventListener("click", () => {
-        position = item;
-        renderPreflop();
-        renderDecision();
-        renderActions();
-      });
-      return [item.code, button];
-    }));
+    function changeMySeat(next) {
+      // Posted chips belong to the physical seat, even if the table setup is corrected.
+      for (const row of Object.values(bets)) {
+        row.opponents[me] = row.hero;
+        row.hero = row.opponents[next] ?? "";
+        delete row.opponents[next];
+        delete row.folded[next];
+        row.paid = null;
+      }
+      me = next;
+    }
+
+    function renderNames() {
+      const fields = $("seat-names");
+      fields.replaceChildren();
+      for (let i = 0; i < playerCount; i++) {
+        const label = document.createElement("div");
+        const mine = document.createElement("input");
+        mine.type = "radio";
+        mine.name = "my-seat";
+        mine.checked = i === me;
+        mine.setAttribute("aria-label", "Я на месте " + (i + 1));
+        mine.onchange = () => {
+          changeMySeat(i);
+          showStreet(PREFLOP);
+        };
+        const input = document.createElement("input");
+        input.type = "text";
+        input.maxLength = 24;
+        input.value = names[i];
+        input.placeholder = "Имя";
+        input.setAttribute("aria-label", "Имя игрока " + (i + 1));
+        input.oninput = () => {
+          names[i] = input.value;
+          renderTablePositions();
+          renderOpponents();
+          renderMoney();
+          renderActions();
+        };
+        const choice = document.createElement("label");
+        choice.className = "check-label";
+        choice.append(mine, "Место " + (i + 1) + (i === me ? " · я" : ""));
+        label.append(choice, input);
+        fields.append(label);
+      }
+    }
 
     function renderTablePositions() {
-      const seats = tablePositions(playerCount);
-      if (!seats.includes(position)) position = null;
-      $("positions").replaceChildren(...seats.map(seat => positionButtons.get(seat.code)));
-      const first = seats[0].code;
-      $("turn-order").textContent = "Порядок хода слева направо. Первым ходит " +
-        first + (playerCount >= 4 && playerCount <= 6 ? " (UTG)" : "") + ".";
+      position = roleAt(me);
+      const positions = $("positions");
+      positions.replaceChildren();
+      for (let i = 0; i < playerCount; i++) {
+        const button = document.createElement("button");
+        button.className = "action seat";
+        button.type = "button";
+        button.dataset.seat = i;
+        button.dataset.position = roleAt(i).code;
+        button.setAttribute("aria-pressed", String(i === dealer));
+        const name = document.createElement("span");
+        name.textContent = names[i].trim() || (i === me ? "Я" : "№ " + (i + 1));
+        const role = document.createElement("small");
+        role.textContent = (i === me && names[i].trim() ? "Я · " : "") + roleAt(i).code;
+        button.title = "Дилер на месте " + (i + 1) + " · " + seatName(i);
+        button.append(name, role);
+        button.onclick = () => {
+          dealer = i;
+          showStreet(PREFLOP);
+        };
+        positions.append(button);
+      }
+      $("table-info").textContent = "Я · " + position.code + (dealer === me ? " · дилер" : "   /   Дилер · " + seatName(dealer));
+      const first = (dealer + (playerCount === 2 ? 0 : 3)) % playerCount;
+      $("turn-order").textContent = "Первый ход · " + seatName(first) + ". После флопа ходит первый оставшийся игрок слева от дилера.";
     }
 
     const suitButtons = suits.map((suit, index) => {
@@ -877,19 +1068,39 @@
         ? "Нажмите на карту в руке или на столе, чтобы заменить её."
         : (activeCard ? "Замените карту" : "Выберите карту") + " · " + slotNames[activeSlot].toLowerCase();
       $("clear-slot").hidden = !activeCard;
+      document.querySelector(".picker").classList.toggle("complete", activeSlot === null);
+    }
+
+    const storageKey = "holdem.hand.v2";
+
+    function snapshot() {
+      return { playerCount, names, dealer, me, bigBlind, smallBlind, bets, street, selectedTargets,
+        cards: cards.map(card => card?.id ?? null) };
+    }
+
+    function restoreHand(data) {
+      ({ playerCount, names, dealer, me, bigBlind, smallBlind, bets, street, selectedTargets } = data);
+      cards = data.cards.map(id => deck.find(card => card.id === id) ?? null);
+      $("table-size").value = playerCount;
     }
 
     function renderActions() {
-      const hasData = position !== null || cards.some(Boolean) || bigBlind || Object.values(bets).some(row =>
-        row.bank || row.hero || row.call || row.stack || row.eligible || row.closed ||
-        row.opponents.length > 1 || row.opponents.some(Boolean) || row.folded.some(Boolean)
-      );
-      $("sample").disabled = hasData;
-      $("reset").disabled = !hasData;
+      $("sample").textContent = demo ? "Закрыть пример" : "Пример";
+      $("reset").disabled = demo;
+      $("restore").hidden = !backup || demo;
+      if (demo) {
+        $("saved").textContent = "Открыт пример. Ваша раздача сохранена отдельно.";
+        return;
+      }
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(snapshot()));
+        $("saved").textContent = "Раздача и места сохранены в этом браузере.";
+      } catch {
+        $("saved").textContent = "Браузер запретил сохранение. Данные останутся до перезагрузки.";
+      }
     }
 
     function renderPreflop() {
-      positionButtons.forEach((button, code) => button.setAttribute("aria-pressed", String(position?.code === code)));
       const haveCards = Boolean(cards[0] && cards[1]);
       const decision = $("preflop-decision");
       const empty = $("preflop-empty");
@@ -904,7 +1115,7 @@
       if (!position.range) {
         decision.hidden = true;
         empty.hidden = false;
-        empty.textContent = "У чарта на фото нет диапазона для " + position.name + ".";
+        empty.textContent = "У чарта нет диапазона для " + position.name + ".";
         return;
       }
       const hand = classifyPreflop(position.range, cards[0], cards[1]);
@@ -915,7 +1126,7 @@
         $("preflop-detail").textContent = "Рука входит в диапазон открытия с этой позиции.";
       } else if (hand.action === "G") {
         $("preflop-verdict").textContent = "Нужна легенда чарта";
-        $("preflop-detail").textContent = "На фото пара выделена бирюзовым. Действие для этого цвета не подписано.";
+        $("preflop-detail").textContent = "В чарте пара выделена бирюзовым. Действие для этого цвета не подписано.";
       } else {
         $("preflop-verdict").textContent = "Пас";
         $("preflop-detail").textContent = "Рука вне диапазона открытия с этой позиции.";
@@ -928,95 +1139,99 @@
       renderDecision();
     }
 
-    function renderOpponents(focusIndex) {
-      const { opponents, folded } = bets[street];
-      $("opponents").replaceChildren(...opponents.map((value, index) => {
-        const row = document.createElement("div");
-        row.className = "opponent";
+    function renderOpponents() {
+      const state = currentMoney();
+      const row = bets[street];
+      $("opponents").replaceChildren(...state.seats.map(i => {
         const entry = document.createElement("div");
-        entry.className = "opponent-entry";
+        entry.className = "opponent";
         const label = document.createElement("label");
-        label.textContent = "Соперник " + (index + 1);
-        const field = document.createElement("input");
-        field.type = "text";
-        field.inputMode = "decimal";
-        field.autocomplete = "off";
-        field.placeholder = "0";
-        field.value = value;
-        field.addEventListener("input", () => {
-          bets[street].opponents[index] = field.value;
-          renderMoney();
-          renderActions();
-        });
-        label.append(field);
-        const liveLabel = document.createElement("label");
-        liveLabel.className = "check-label";
+        label.className = "check-label";
         const live = document.createElement("input");
         live.type = "checkbox";
-        live.checked = !folded[index];
-        live.setAttribute("aria-label", "Соперник " + (index + 1) + " в раздаче");
-        live.addEventListener("change", () => {
-          folded[index] = !live.checked;
+        live.checked = !row.folded[i];
+        live.setAttribute("aria-label", seatName(i) + " в раздаче");
+        live.onchange = () => {
+          row.folded[i] = !live.checked;
           renderMoney();
           renderActions();
-        });
-        liveLabel.append(live, "В раздаче");
-        entry.append(label, liveLabel);
-        row.append(entry);
-
-        if (opponents.length > 1) {
-          const remove = document.createElement("button");
-          remove.type = "button";
-          remove.className = "icon";
-          remove.textContent = "×";
-          remove.setAttribute("aria-label", "Убрать соперника " + (index + 1));
-          remove.addEventListener("click", () => {
-            opponents.splice(index, 1);
-            folded.splice(index, 1);
-            renderOpponents(Math.min(index, opponents.length - 1));
-            renderMoney();
-            renderActions();
-          });
-          row.append(remove);
-        }
-        return row;
+        };
+        const name = document.createElement("span");
+        name.textContent = seatName(i) + " · " + roleAt(i).code;
+        name.title = name.textContent;
+        label.append(live, name);
+        const field = document.createElement("input");
+        field.type = "text";
+        field.dataset.seat = i;
+        field.inputMode = "decimal";
+        field.autocomplete = "off";
+        field.setAttribute("aria-label", "Взнос · " + name.textContent);
+        field.value = row.opponents[i] ?? "";
+        field.oninput = () => {
+          row.opponents[i] = field.value;
+          renderMoney();
+          renderActions();
+        };
+        entry.append(label, field);
+        return entry;
       }));
-      $("add-opponent").disabled = opponents.length >= 9;
-      if (focusIndex !== undefined) $("opponents").querySelectorAll('input[type="text"]')[focusIndex].focus();
     }
 
     function renderMoney(refreshAdvice = true) {
-      const state = calculateMoney(bets, street, parseAmount(bigBlind));
+      const state = currentMoney();
+      const row = bets[street];
       const fields = [$("bank"), $("hero-bet"), $("call"), $("stack"), $("eligible-pot"),
-        ...$("opponents").querySelectorAll('input[type="text"]')];
-      if (street === PREFLOP) fields.push($("big-blind"));
-      const invalid = fields.filter(field => {
-        const bad = parseAmount(field.value) === null;
-        field.setAttribute("aria-invalid", String(bad));
-        return bad;
-      });
-      const error = $("money-error");
-      const inheritedError = $("bank").value.trim() === "" && state.bank === null;
-      const oversized = state.before !== null && state.eligible > state.before;
-      error.hidden = !invalid.length && !inheritedError && !oversized;
-      error.textContent = invalid.length
-        ? "Введите суммы от нуля, до двух знаков после запятой."
-        : inheritedError ? "Проверьте ставки предыдущей улицы или введите банк вручную."
-        : oversized ? "Доступный банк не может быть больше общего банка." : "";
-
-      $("bank").placeholder = street !== PREFLOP && state.bank !== null && !$("bank").value.trim()
-        ? "Авто · " + formatAmount(state.bank)
-        : "0";
+        $("big-blind"), $("small-blind"), ...$("opponents").querySelectorAll('input[type="text"]')];
+      for (const field of fields) {
+        field.setAttribute("aria-invalid", String(parseAmount(field.value) === null));
+        if (field.dataset.seat) field.placeholder = formatAmount(state.forced(Number(field.dataset.seat)));
+      }
+      $("money-error").hidden = !state.error;
+      $("money-error").textContent = state.error;
+      $("active-count").textContent = "Соперники · " + state.live.length;
+      $("only-bets").hidden = $("all-live").hidden = state.seats.length < 2;
+      $("only-bets").disabled = !Object.values(state.opponents).some(Boolean);
+      $("small-blind").placeholder = bigBlind ? formatAmount(tableState().small) : "½ ББ";
+      $("hero-bet").placeholder = formatAmount(state.forced(me));
+      $("bank").placeholder = street === PREFLOP ? "0" : "Авто · " + formatAmount(state.bank);
       $("call").placeholder = "Авто · " + formatAmount(state.autoCall);
+      $("stack").placeholder = state.stack === null ? "Необязательно" : "Авто · " + formatAmount(state.stack);
+      $("carry").hidden = street === PREFLOP;
+      $("carry").textContent = (row.bank.trim() ? "Банк вручную · " : state.locked ? "Доступный банк · " : "С прошлой улицы · ") +
+        formatAmount(state.bank) + (state.locked ? " · торги закрыты" : "");
       $("pot-before").textContent = formatAmount(state.before);
       $("call-total").textContent = formatAmount(state.call);
-      $("requested-odds").textContent = formatChance(state.requested);
-      $("standard-odds").textContent = formatChance(state.standard);
-      $("preflop-action-field").hidden = street !== PREFLOP || !(state.highest > (parseAmount(bigBlind) ?? 0));
+      $("stack-total").textContent = formatAmount(state.stack);
+      $("standard-odds").textContent = state.call ? formatChance(state.standard) : "—";
+      $("formula").textContent = state.error ? "" : state.standard !== null && state.call
+        ? formatAmount(state.call) + " / (" + formatAmount(state.available) + " + " + formatAmount(state.call) + ") · без комиссии"
+        : state.call ? "Для порога нужен доступный банк." : "Доплачивать не нужно.";
+      $("preflop-action-field").hidden = street !== PREFLOP || !(state.highest > parseAmount(bigBlind));
+      const advance = $("advance");
+      const next = streets[street + 2];
+      advance.hidden = !next;
+      advance.disabled = !!state.error || !state.live.length || (state.shortCall && state.eligible === null);
+      advance.textContent = (state.paid ? "Колл учтён" : state.call ? "Колл " + formatAmount(state.call) : "Дальше") +
+        " → " + (next ?? "");
+      $("undo").hidden = !state.paid;
+      const preview = bets[street + 1]?.bank.trim() ? parseAmount(bets[street + 1].bank)
+        : (state.call ? state.available : state.before) + state.call;
+      const unmatched = state.live.filter(i => state.opponents[i] < state.hero + state.call);
+      $("preview").textContent = !next ? "Последняя улица. Для продолжения нажмите «Новая раздача»."
+        : advance.disabled ? "" : "На следующей улице банк " + formatAmount(preview) +
+          (state.stack === null ? "" : " · останется " + formatAmount(state.stack - state.call)) +
+          (bets[street + 1].bank.trim() ? ". Там задан банк вручную." : ".") +
+          (state.call && !state.paid ? " Вкладки сверху не учитывают колл." : "") +
+          (unmatched.length && !state.locked && !row.closed
+            ? " Проверьте взносы остальных игроков. Их коллы автоматически не добавляются." : "");
       if (refreshAdvice) renderDecision();
     }
 
     function showDecision(title, detail, tone = "", basis = "", stats = "") {
+      $("quick-pot").textContent = $("pot-before").textContent;
+      $("quick-call").textContent = $("call-total").textContent;
+      $("quick-price").textContent = $("standard-odds").textContent;
+      $("quick-equity").textContent = $("equity").textContent;
       $("decision").dataset.action = tone;
       $("decision-title").textContent = title;
       $("decision-detail").textContent = detail;
@@ -1034,28 +1249,31 @@
       const preflop = street === PREFLOP;
       const row = bets[street];
       const blind = parseAmount(bigBlind);
-      const money = calculateMoney(bets, street, blind);
+      const money = currentMoney();
+      $("equity").textContent = "—";
       const mode = $("equity-mode").value;
       const known = cards.slice(0, visibleCardCount());
       const need = known.some(card => !card);
-      const opening = preflop && money.highest <= blind && money.hero <= blind && !row.closed &&
-        money.call === money.autoCall && row.raiseStage === "open" && !money.shortCall;
+      const opening = preflop && money.hero === money.forced(me) && money.highest <= blind && money.hero <= blind && !row.closed && money.stack !== 0 &&
+        money.call === money.autoCall && !money.shortCall && (money.stack === null || money.stack > money.call);
       $("model-controls").hidden = opening;
-      $("preflop-panel").hidden = !opening;
+      $("preflop-panel").hidden = !opening || !!money.paid || money.limpers > 0;
       $("bluff-label").hidden = mode !== "mixed";
       if (!$("money-error").hidden) return showDecision("Проверьте суммы", "После исправления подсказка пересчитается.");
       if (need) return showDecision("Выберите карты", preflop ? "Для оценки нужны обе карты руки." : "Для оценки нужны карты руки и текущей улицы.");
       if (!money.active.length) return showDecision("Соперники вышли", "В расчёте нет активных соперников.");
       if (money.shortCall && money.eligible === null) {
-        return showDecision("Укажите доступный банк", "При неполном колле введите банк, который можете выиграть, в разделе «Олл-ин и размер стека».");
+        return showDecision("Укажите доступный банк", "При неполном колле введите банк, который можете выиграть, в разделе «Олл-ин и доступный банк».");
       }
 
-      const closed = row.closed || (money.stack !== null && money.stack <= money.call);
+      const closed = money.locked || row.closed || (money.stack !== null && money.stack <= money.call);
       const amountDue = "Колл " + formatAmount(money.call) + " · порог " + formatChance(money.standard);
       const blindSize = preflop && money.highest > (blind ?? 0)
         ? blind ? " · ставка " + amount.format(money.highest / blind) + " ББ" : " · укажите ББ для оценки размера"
         : "";
       const price = amountDue + blindSize;
+      const paidMessage = "Сумма уже перенесена. Для изменения действия нажмите «Отменить колл».";
+      if (opening && money.paid) return showDecision("Колл учтён", paidMessage, "", "", price);
       if (opening) {
         if (!position) return showDecision("Выберите позицию", "Для первого входа используется ваш префлоп-чарт.");
         if (!position.range) {
@@ -1065,10 +1283,10 @@
           return showDecision("Для этой позиции нужен чарт", "В вашем чарте нет диапазона открытия для " + position.name + ".", "", position.name);
         }
         const hand = classifyPreflop(position.range, ...known);
-        const limpers = blind > 0 ? money.active.filter(bet => bet === blind).length : 0;
+        const limpers = money.limpers;
         const opened = hand.action === "R";
         if (closed) return showDecision("Доплаты нет", "Стек уже в банке. Дождитесь следующей карты.");
-        if (limpers && !opened) {
+        if (limpers && hand.action === ".") {
           return showDecision("Пас", "Рука вне диапазона открытия. Это консервативный ориентир перед лимперами.", "fold", hand.hand);
         }
         if (opened) {
@@ -1080,31 +1298,12 @@
             : "Открытие по чарту · 2,5 ББ.", "R", hand.hand);
         }
         return hand.action === "G"
-          ? showDecision("Нужна легенда чарта", "Эта рука выделена на фото отдельно.", "G", hand.hand)
+          ? showDecision("Нужна легенда чарта", "В чарте эта рука выделена отдельно.", "G", hand.hand)
           : showDecision("Пас", "Рука вне диапазона первого входа с этой позиции.", "fold", hand.hand);
       }
-      if (money.call === 0 && (closed || preflop || mode === "draw")) {
-        return showDecision(closed || preflop ? "Доплаты нет" : "Чек", closed
-          ? "Дождитесь следующей карты или вскрытия."
-          : preflop ? "Вы уже вложили нужную сумму."
-          : "Доплачивать не нужно. Чек сохраняет бесплатный просмотр следующей карты.");
-      }
-
-      if (mode === "draw") {
-        const target = result?.targets?.find(item => item.goal === Number($("target").value));
-        if (!target) return showDecision("Выберите диапазон соперников", "Улучшение руки по аутам в этой ситуации не даёт оценки колла.", "", "", price);
-        const oneCard = street === 0 && !closed;
-        const chance = oneCard ? 100 * target.outs.length / result.unseenCount : target.finalOdds;
-        const action = comparePrice(chance, money.standard);
-        return showDecision(action === "Погранично" ? action : action + " по аутам",
-          "Если без этой комбинации вы проиграете, а с ней выиграете. " +
-          (oneCard ? "Считается только следующая карта." : "Считаются все карты, которые вы увидите за этот колл."),
-          action === "Пас" ? "fold" : action === "Колл" ? "R" : "G",
-          combinations[target.goal] + " · " + formatChance(chance), price);
-      }
-
-      const weakPercent = Number(row.bluffs);
-      if (mode === "mixed" && (row.bluffs === "" || !Number.isInteger(weakPercent) || weakPercent < 0 || weakPercent > 100)) {
+      const weakRaw = $("bluffs").value;
+      const weakPercent = Number(weakRaw);
+      if (mode === "mixed" && (weakRaw === "" || !Number.isInteger(weakPercent) || weakPercent < 0 || weakPercent > 100)) {
         return showDecision("Проверьте процент", "Введите целое число от 0 до 100 для доли рук слабее топ-пары.", "", "", price);
       }
       const weakShare = weakPercent / 100;
@@ -1115,9 +1314,15 @@
       const evaluation = equityCache.evaluation;
       if (!evaluation) return showDecision("Расширьте диапазон", "По этому диапазону недостаточно совместимых рук для указанного числа соперников.", "", "", price);
       const { percent: equity, exact, total, exclusiveNuts, limitedMix } = evaluation;
-      const basis = "Эквити " + (exact ? "" : "≈ ") + formatChance(equity) + " · " + money.active.length +
+      $("equity").textContent = (exact ? "" : "≈ ") + formatChance(equity);
+      const basis = (exact ? "Точный расчёт" : "Симуляция · " + total) + " · " + money.active.length +
         (money.active.length === 1 ? " соперник" : money.active.length <= 4 ? " соперника" : " соперников");
+      if (money.paid) return showDecision("Колл учтён", paidMessage, "", basis, price);
       const caveat = limitedMix ? " Для одной из частей модели нет допустимых рук." : "";
+      if (!money.call && (closed || preflop || money.hero > money.highest)) {
+        return showDecision(closed ? "Торги закрыты" : "Доплаты нет",
+          street === 2 ? "Все карты открыты." : "Дождитесь следующей карты.", "", basis);
+      }
       const strongValue = exclusiveNuts && (street === 2 ||
         (!preflop && mode === "strong" && money.active.length === 1 && equity >= 75));
       if (strongValue && !closed && money.call === money.autoCall && money.eligible === null) {
@@ -1170,8 +1375,8 @@
         return;
       }
 
-      const manualTarget = result.targets.find(target => target.goal === selectedTargets[street]);
-      if (!manualTarget) selectedTargets[street] = null;
+      const wanted = selectedTargets[street] ?? selectedTargets[0];
+      const manualTarget = result.targets.find(target => target.goal === wanted);
       const defaultTarget = result.targets.find(target => target.outs.length) ?? result.targets[0];
       $("target").replaceChildren(...result.targets.map(target =>
         new Option(combinations[target.goal] + (target.outs.length ? "" : " · нужны две карты"), target.goal)
@@ -1227,11 +1432,13 @@
       $("table-cards").classList.toggle("preflop", preflop);
       $("board").hidden = preflop;
       $("outs-panel").hidden = preflop;
-      $("blind-field").hidden = !preflop;
-      $("bank-label").textContent = preflop ? "Блайнды и анте в банке" : "Банк в начале улицы";
-      $("bet-hint").textContent = preflop
-        ? "В банк укажите блайнды и анте, которые ещё не внесены в поля игроков. Ставки игроков — их полные взносы на префлопе."
-        : "Укажите, сколько каждый уже внёс на этой улице. Взносы игроков, вышедших из раздачи, остаются в банке.";
+      renderTablePositions();
+      if (preflop) renderNames();
+      $("bank-label").textContent = preflop ? "Анте и прочее" : "Банк в начале улицы";
+      $("bet-hint").textContent = (preflop
+        ? "Блайнды уже учтены. Введите полные взносы с учётом блайндов."
+        : "Введите полные взносы за эту улицу. Чтобы вернуть автоперенос, очистите поле банка.") +
+        " Снимите галочку у тех, кто сбросил. Их фишки останутся в банке.";
 
       const row = bets[street];
       $("bank").value = row.bank;
@@ -1240,13 +1447,16 @@
       $("stack").value = row.stack;
       $("eligible-pot").value = row.eligible;
       $("big-blind").value = bigBlind;
+      $("small-blind").value = smallBlind;
       $("closed-action").checked = row.closed;
       $("raise-stage").value = row.raiseStage;
-      $("bluffs").value = row.bluffs;
-      const modes = preflop ? preflopModels : street === 2 ? postflopModels
-        : [["draw", "По аутам"], ...postflopModels];
+      const history = [2, 1, 0, PREFLOP].filter(i => i <= street).map(i => bets[i]);
+      $("bluffs").value = history.find(item => item.bluffs !== null)?.bluffs ?? "25";
+      const modes = preflop ? preflopModels : [...postflopModels, ...preflopModels.filter(([key]) => key !== "random")];
       $("equity-mode").replaceChildren(...modes.map(([value, name]) => new Option(name, value)));
-      $("equity-mode").value = row.mode ?? modes[0][0];
+      const preMoney = calculateMoney(bets, PREFLOP, tableState());
+      const defaultMode = preMoney.highest > parseAmount(bigBlind) ? preflopModels[0][0] : modes[0][0];
+      $("equity-mode").value = history.find(item => item.mode)?.mode ?? defaultMode;
       renderOpponents();
       renderMoney(false);
       renderCards();
@@ -1263,44 +1473,66 @@
         renderActions();
       });
     }
-    $("big-blind").addEventListener("input", event => {
-      bigBlind = event.target.value;
-      renderMoney();
-      renderActions();
-    });
-    $("table-size").addEventListener("change", event => {
+    for (const id of ["big-blind", "small-blind"]) {
+      $(id).oninput = event => {
+        if (id === "big-blind") bigBlind = event.target.value;
+        else smallBlind = event.target.value;
+        renderMoney();
+        renderActions();
+      };
+    }
+    $("table-size").onchange = event => {
       playerCount = Number(event.target.value);
-      renderTablePositions();
-      refreshCardResult();
-      renderActions();
-    });
+      if (dealer >= playerCount) dealer = 0;
+      if (me >= playerCount) changeMySeat(0);
+      showStreet(PREFLOP);
+    };
     $("closed-action").addEventListener("change", event => {
       bets[street].closed = event.target.checked;
-      renderDecision();
+      renderMoney();
       renderActions();
     });
     $("raise-stage").addEventListener("change", event => {
       bets[street].raiseStage = event.target.value;
+      renderActions();
       renderDecision();
     });
     $("equity-mode").addEventListener("change", event => {
       bets[street].mode = event.target.value;
+      renderActions();
       renderDecision();
     });
     $("bluffs").addEventListener("input", event => {
       bets[street].bluffs = event.target.value;
+      renderActions();
       renderDecision();
     });
-    streetButtons.forEach(button => button.addEventListener("click", () => showStreet(Number(button.dataset.street))));
-    $("add-opponent").addEventListener("click", () => {
-      const { opponents, folded } = bets[street];
-      if (opponents.length >= 9) return;
-      opponents.push("");
-      folded.push(false);
-      renderOpponents(opponents.length - 1);
+    streetButtons.forEach(button => button.addEventListener("click", () => {
+      showStreet(Number(button.dataset.street));
+      if (matchMedia("(max-width: 760px)").matches) document.querySelector(".layout").scrollIntoView();
+    }));
+    $("quick").onclick = () => document.querySelector(".money-result").scrollIntoView();
+    function selectOpponents(onlyBets) {
+      const state = currentMoney();
+      for (const i of state.seats) bets[street].folded[i] = onlyBets && !state.opponents[i];
+      renderOpponents();
       renderMoney();
       renderActions();
-    });
+    }
+    $("only-bets").onclick = () => selectOpponents(true);
+    $("all-live").onclick = () => selectOpponents(false);
+    $("advance").onclick = () => {
+      const money = currentMoney();
+      if (street === 2 || $("advance").disabled) return;
+      bets[street].paid = money.call || null;
+      showStreet(street + 1);
+      document.querySelector(".layout").scrollIntoView({ block: "start" });
+    };
+    $("undo").onclick = () => {
+      bets[street].paid = null;
+      renderMoney();
+      renderActions();
+    };
     $("clear-slot").addEventListener("click", () => {
       if (activeSlot === null) return;
       cards[activeSlot] = null;
@@ -1311,42 +1543,65 @@
     });
     $("target").addEventListener("change", event => {
       selectedTargets[street] = Number(event.target.value);
+      renderActions();
       renderTarget();
       renderDecision();
     });
     $("max-target").addEventListener("click", () => {
       selectedTargets[street] = result.targets[0].goal;
+      renderActions();
       $("target").value = selectedTargets[street];
       $("target").focus();
       renderTarget();
       renderDecision();
     });
-    $("sample").addEventListener("click", () => {
-      if (street === PREFLOP) {
-        cards[0] = deck.find(card => card.id === "K♠");
-        cards[1] = deck.find(card => card.id === "9♥");
-        position = playerCount === 2 ? headsUpButton : lateSeats.find(item => item.code === "BTN");
-        showStreet(PREFLOP);
-      } else {
-        cards = ["A♥", "J♥", "Q♥", "7♥", "2♣", null, null].map(id => deck.find(card => card.id === id) ?? null);
-        bets[0] = { ...freshStreet(), bank: "100", hero: "20", opponents: ["60"] };
-        showStreet(0);
+    let beforeDemo;
+    $("sample").onclick = () => {
+      if (demo) {
+        demo = false;
+        restoreHand(beforeDemo);
+        showStreet(street);
+        return;
       }
-      streetButtons.find(button => Number(button.dataset.street) === street).focus();
-    });
-    $("reset").addEventListener("click", () => {
+      beforeDemo = structuredClone(snapshot());
+      demo = true;
+      playerCount = 2;
+      $("table-size").value = playerCount;
+      dealer = me = 0;
+      names = Array(10).fill("");
+      bigBlind = "10";
+      smallBlind = "";
+      selectedTargets = Array(3).fill(null);
+      cards = ["A♥", "J♥", "Q♥", "7♥", "2♣", null, null].map(id => deck.find(card => card.id === id) ?? null);
+      bets = freshBets();
+      Object.assign(bets[-1], { hero: "50", opponents: { 1: "50" } });
+      Object.assign(bets[0], { hero: "20", opponents: { 1: "60" }, stack: "300", mode: "mixed" });
+      showStreet(0);
+    };
+    $("reset").onclick = () => {
+      backup = structuredClone(snapshot());
       cards = Array(7).fill(null);
       bets = freshBets();
-      bigBlind = "";
       selectedTargets = Array(3).fill(null);
       activeSuit = 0;
-      position = null;
+      dealer = (dealer + 1) % playerCount;
       showStreet(PREFLOP);
-      slotButtons[0].focus();
-    });
+      slotButtons[0].focus({ preventScroll: true });
+    };
+    $("restore").onclick = () => {
+      restoreHand(backup);
+      backup = null;
+      showStreet(street);
+    };
 
-    renderTablePositions();
-    showStreet(PREFLOP);
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (saved && Number.isInteger(saved.playerCount) && saved.playerCount >= 2 && saved.playerCount <= 10 &&
+          Array.isArray(saved.cards) && saved.cards.length === 7 && [PREFLOP, 0, 1, 2].includes(saved.street)) {
+        restoreHand(saved);
+      }
+    } catch { /* Storage may be disabled in private browsing. */ }
+    showStreet(street);
   </script>
 </body>
 </html>
