@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
+  <script defer src="./vendor/supabase-2.121.0.js"></script>
+  <script defer src="./account.js"></script>
   <title>Помощник · Техасский холдем</title>
   <style>
     :root {
@@ -193,6 +195,27 @@
     .help { margin-top: 16px; color: var(--muted); font-size: .82rem; }
     .help summary { width: fit-content; color: var(--text); }
     .help p { margin-top: 7px; max-width: 78ch; }
+    .account-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    #account-open { display: inline-flex; gap: 7px; align-items: center; color: var(--accent); }
+    #sync-status { color: var(--muted); font-size: .85rem; text-align: right; }
+    #sync-status[data-warning="true"] { color: var(--accent); }
+    #account { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 16px; width: min(420px, 94vw); padding: 21px; }
+    #account::backdrop { background: #04110ed9; }
+    #account p, #account label, #account button { font-size: .92rem; }
+    #account p { color: var(--muted); margin: 10px 0; overflow-wrap: anywhere; }
+    #account #auth-message { color: var(--accent); }
+    #phone-qr { display: block; margin: 15px auto; border-radius: 8px; }
+    #account-email { font-weight: 650; }
+    #account #profile-state { color: #a9ddd0; }
+    #account label { display: block; margin: 13px 0; }
+    #account input { min-height: 45px; font-size: 1rem; }
+    #account .action { min-height: 42px; }
+    #account .advance { margin: 6px 0; }
+    #account .actions { margin-top: 12px; }
+    .account-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    #account-close { padding: 2px 12px; font-size: 1.4rem; }
+    #resolve { margin-bottom: 12px; padding: 12px; border: 1px solid var(--accent); border-radius: 10px; }
+    #resolve .actions { margin-top: 10px; }
     @media (max-width: 960px) {
       .layout { grid-template-columns: minmax(0, 1.5fr) minmax(298px, 1fr); }
       .table, .picker { padding-left: 15px; padding-right: 15px; }
@@ -274,6 +297,49 @@
       </div>
     </header>
 
+    <div class="account-row">
+      <button id="account-open" class="action" type="button" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        <span id="account-label">Войти</span>
+      </button>
+      <span id="sync-status" role="status">На этом устройстве</span>
+    </div>
+    <dialog id="account" aria-labelledby="account-title">
+      <div class="account-head">
+        <h2 id="account-title">Вход</h2>
+        <button id="account-close" class="action" aria-label="Закрыть" type="button">×</button>
+      </div>
+      <form id="auth-form">
+        <p id="auth-description">Войдите на компьютере и телефоне с одной почтой. Стол и раздача будут общими.</p>
+        <label id="email-field">Почта<input type="email" autocomplete="username" required id="email" maxlength="254"></label>
+        <label id="password-field">Пароль<input type="password" autocomplete="current-password" required id="password"></label>
+        <button class="advance" id="auth-submit" type="submit">Войти</button>
+        <div class="actions">
+          <button type="button" class="action" id="auth-toggle">Создать аккаунт</button>
+          <button type="button" class="action" id="forgot">Забыли пароль?</button>
+        </div>
+      </form>
+      <div id="profile" hidden>
+        <p id="account-email"></p>
+        <p id="profile-state"></p>
+        <p>Откройте сайт камерой телефона и войдите с той же почтой. Стол, карты и ставки загрузятся автоматически.</p>
+        <img id="phone-qr" width="148" height="148" src="./poker-qr.svg" alt="QR-код для открытия сайта на телефоне">
+        <button id="sync-now" class="advance" type="button">Синхронизировать</button>
+        <div class="actions">
+          <button type="button" id="copy-address" class="action">Скопировать ссылку</button>
+          <button type="button" id="sign-out" class="action">Выйти</button>
+        </div>
+      </div>
+      <p role="status" id="auth-message"></p>
+    </dialog>
+    <section id="resolve" hidden>
+      <strong>Раздача менялась на двух устройствах</strong>
+      <p id="compare-hands" class="hint"></p>
+      <div class="actions">
+        <button class="action" id="use-server" type="button">Загрузить из облака</button>
+        <button class="action" id="use-device" type="button">Оставить эту раздачу</button>
+      </div>
+    </section>
     <div class="rail">
     <nav class="street-nav" aria-label="Улица">
       <button class="street" type="button" data-street="-1" aria-pressed="true">Префлоп <small>2 карты руки</small></button>
@@ -443,6 +509,7 @@
     <p id="saved" class="hint" role="status"></p>
     <details class="help">
       <summary>Как считаются шансы</summary>
+      <p>Без входа раздача остаётся в браузере. В пустой аккаунт переносится текущий стол. Если у аккаунта уже есть раздача, загрузится она. Дождитесь надписи «Сохранено в облаке» перед сменой устройства. При одновременных правках выберите, какую раздачу оставить.</p>
       <p>Задайте имена по часовой стрелке и отметьте своё место. Нажмите на место дилера. Кнопка «Новая раздача» сдвигает баттон на одно место, оставляет имена и блайнды и очищает карты и ставки. Раздача сохраняется локально на этом устройстве.</p>
       <p>Порог колла в фишках равен доплате, делённой на доступный банк после колла. Если сейчас в банке 180, колл 40 требует 40 / 220 ≈ 18,18% эквити. Комиссия и турнирные выплаты не учитываются.</p>
       <p>Вкладки только переключают улицы. Кнопка колла учитывает доплату один раз. Чтобы отменить её, вернитесь на предыдущую улицу. Укажите фактические взносы остальных игроков, включая блайнды. Их будущие коллы программа не предполагает. Снятая галочка убирает игрока со следующих улиц, его фишки остаются в банке.</p>
@@ -1072,6 +1139,7 @@
     }
 
     const storageKey = "holdem.hand.v2";
+    let saveAccountHand = null;
 
     function snapshot() {
       return { playerCount, names, dealer, me, bigBlind, smallBlind, bets, street, selectedTargets,
@@ -1090,6 +1158,10 @@
       $("restore").hidden = !backup || demo;
       if (demo) {
         $("saved").textContent = "Открыт пример. Ваша раздача сохранена отдельно.";
+        return;
+      }
+      if (saveAccountHand) {
+        saveAccountHand(snapshot());
         return;
       }
       try {
@@ -1594,6 +1666,7 @@
       showStreet(street);
     };
 
+    const initialHand = structuredClone(snapshot());
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
       if (saved && Number.isInteger(saved.playerCount) && saved.playerCount >= 2 && saved.playerCount <= 10 &&
