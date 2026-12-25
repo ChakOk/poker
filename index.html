@@ -65,8 +65,38 @@
     .seating label { display: grid; align-content: end; color: #d3e2d8; }
     .seating input, .seating select { font-size: 1rem; }
     .seat span, .seat small, .opponent span { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-    .seat small { font-size: .73rem; font-weight: 500; opacity: .9; }
-    .seat[aria-pressed="true"]:hover { color: #242519; }
+    .seat small { font-size: .78rem; font-weight: 500; }
+    #seat-settings { background: #102f25; border: 1px solid #507963; border-radius: 9px; margin: 0 0 12px; }
+    #seat-settings[open] { padding-bottom: 12px; }
+    #seat-settings summary { padding: 11px 12px; font-size: .93rem; font-weight: 650; }
+    #named-count { float: right; color: var(--accent); font-weight: 500; font-size: .85rem; }
+    #seat-settings .hint { margin: 0 12px; }
+    #seat-names { margin: 10px 12px 0; gap: 7px 12px; }
+    .name-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .name-line > span { width: 1.3em; flex: none; text-align: center; font-variant-numeric: tabular-nums; }
+    .name-line input[type="text"] { flex: 1; font-size: 1rem; }
+    .name-line label { padding: 8px 4px; font-size: .9rem; }
+    .name-line label:has(:checked) { color: var(--accent); }
+    #names-done { margin: 10px 12px 0; min-width: 105px; background: var(--accent); color: #242519; }
+    .seats-head, .seat-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .seats-head { margin: 12px 0 8px; }
+    .seats-head .table-label { margin: 0; font-size: .9rem; }
+    .seats-head button, .seat-note button { min-height: 36px; border-color: #698777; padding: 5px 9px; flex: none; }
+    #swap-mode[aria-pressed="true"], #undo-seats { color: var(--accent); border-color: var(--accent); }
+    .seat-note { flex-wrap: wrap; }
+    #undo-seats { margin-top: 5px; }
+    #seat-guide { color: #d3e2d8; font-size: .86rem; }
+    .seat { position: relative; cursor: grab; min-width: 0; user-select: none; touch-action: none; -webkit-touch-callout: none; }
+    .seat .seat-number { display: inline-block; font-size: .75rem; font-weight: 500; opacity: .85; }
+    .seat .seat-caption { display: flex; justify-content: center; align-items: baseline; gap: 5px; }
+    .seat .seat-name { font-size: .94rem; line-height: 1.35; }
+    .seat[data-mine="true"] { box-shadow: inset 0 0 0 1px #acdccc; }
+    .seat[data-dealer="true"] { box-shadow: none; }
+    .seat .dealer-chip { flex: none; display: inline-grid; place-content: center; width: 1.35em; height: 1.35em; border-radius: 50%; background: #21322a; color: #ffdd9e; font-weight: 800; font-size: .72rem; }
+    .seat.picked, .seat.destination { outline: 2px solid #c1ffea; outline-offset: 1px; }
+    .seat.source { opacity: .45; }
+    .seat-ghost { position: fixed; z-index: 20; pointer-events: none; transform: translate(-50%,-115%); box-shadow: 0 5px 18px #0006; background: #c1ffea; color: #15241d; border-radius: 8px; padding: 8px 14px; font-weight: 700; max-width: 80vw; overflow-wrap: anywhere; }
+    .seat[data-dealer="true"]:hover { color: #242519; }
     .settings input[type="radio"] { min-height: 0; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
     .settings .check-label { cursor: pointer; }
     .table { background: var(--felt); padding: 20px 24px 23px; border-bottom: 1px solid var(--line); }
@@ -78,7 +108,7 @@
     .position-buttons:has(> :nth-child(6):last-child), .position-buttons:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .position-buttons:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .position-buttons button { padding-inline: 4px; background: #153329; border-color: #698777; }
-    .position-buttons button[aria-pressed="true"] { color: #242519; background: var(--accent); border-color: var(--accent); }
+    .position-buttons button[data-dealer="true"] { color: #242519; background: var(--accent); border-color: var(--accent); }
     .turn-order { color: #c1d5c9; font-size: .79rem; margin-top: 6px; }
     .hole, .board { min-width: 0; }
     .table-label { font-weight: 650; font-size: .8rem; color: #d3e2d8; margin-bottom: 7px; }
@@ -259,8 +289,16 @@
       .table { padding-top: 15px; padding-bottom: 14px; }
       .seating { gap: 5px; }
       .seating label { font-size: .75rem; }
-      .position-buttons:has(> :nth-child(9)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .position-buttons:has(> :nth-child(5):last-child), .position-buttons:has(> :nth-child(9)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .position-buttons:has(> :nth-child(10)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      #seat-names { grid-template-columns: minmax(0, 1fr); }
+      .name-line input[type="text"] { min-height: 42px; }
+      .name-line label { padding-inline: 8px; }
+      .seat .seat-name { font-size: .84rem; }
+      .seat .seat-caption { gap: 3px; }
+      .seat .seat-number { display: none; }
+      .seat .seat-name::before { content: attr(data-prefix); font-weight: 400; opacity: .8; }
+      .seats-head .table-label { font-size: .8rem; }
       .seat { font-size: .77rem; }
       .seat small { font-size: .68rem; }
       .opponent label { min-height: 32px; }
@@ -280,6 +318,10 @@
       .deck-card { min-height: 43px; font-size: .92rem; }
       .chance strong, .probability strong { font-size: 1.36rem; }
       input, select { font-size: 1rem; }
+    }
+    @media (max-width: 389px) {
+      .position-buttons, .position-buttons:has(> :nth-child(10)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .position-buttons:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
 </head>
@@ -375,13 +417,22 @@
               <label>Большой блайнд<input id="big-blind" type="text" inputmode="decimal" autocomplete="off" placeholder="ББ"></label>
               <label>Малый блайнд<input id="small-blind" type="text" inputmode="decimal" autocomplete="off" placeholder="½ ББ"></label>
             </div>
-            <p class="table-label" id="position-label">Выберите дилера · места по часовой стрелке</p>
-            <div class="position-buttons" id="positions" role="group" aria-labelledby="position-label"></div>
-            <p class="turn-order" id="turn-order" aria-live="polite"></p>
             <details class="settings" id="seat-settings">
-              <summary>Имена и моё место</summary>
+              <summary>Список игроков <span id="named-count"></span></summary>
+              <p class="hint">Вводите имена в любом порядке. Можно вставить столбец имён из заметок. Отметьте «Я» рядом со своим именем.</p>
               <div id="seat-names" class="fields"></div>
+              <button type="button" class="action" id="names-done">Готово</button>
             </details>
+            <div class="seats-head">
+              <p class="table-label" id="position-label">По часовой стрелке</p>
+              <button class="action" id="swap-mode" type="button" aria-pressed="false">Поменять места</button>
+            </div>
+            <div class="position-buttons" id="positions" role="group" aria-labelledby="position-label" aria-describedby="seat-guide"></div>
+            <p id="seat-guide" class="hint" role="status"></p>
+            <div class="seat-note">
+              <p class="turn-order" id="turn-order"></p>
+              <button class="action" id="undo-seats" type="button" hidden>Отменить обмен</button>
+            </div>
           </div>
           <div class="table-cards" id="table-cards">
             <div class="hole">
@@ -510,7 +561,7 @@
     <details class="help">
       <summary>Как считаются шансы</summary>
       <p>Без входа раздача остаётся в браузере. В пустой аккаунт переносится текущий стол. Если у аккаунта уже есть раздача, загрузится она. Дождитесь надписи «Сохранено в облаке» перед сменой устройства. При одновременных правках выберите, какую раздачу оставить.</p>
-      <p>Задайте имена по часовой стрелке и отметьте своё место. Нажмите на место дилера. Кнопка «Новая раздача» сдвигает баттон на одно место, оставляет имена и блайнды и очищает карты и ставки. Раздача сохраняется локально на этом устройстве.</p>
+      <p>Заранее заполните «Список игроков» и отметьте себя. За столом перетащите одного игрока на другого для обмена местами или нажмите «Поменять места» и выберите двоих. Места пронумерованы по часовой стрелке. Нажмите на первого дилера, чтобы передать ему баттон. Кнопка «Новая раздача» сдвигает баттон на одно место, оставляет имена и блайнды и очищает карты и ставки. Раздача сохраняется локально на этом устройстве.</p>
       <p>Порог колла в фишках равен доплате, делённой на доступный банк после колла. Если сейчас в банке 180, колл 40 требует 40 / 220 ≈ 18,18% эквити. Комиссия и турнирные выплаты не учитываются.</p>
       <p>Вкладки только переключают улицы. Кнопка колла учитывает доплату один раз. Чтобы отменить её, вернитесь на предыдущую улицу. Укажите фактические взносы остальных игроков, включая блайнды. Их будущие коллы программа не предполагает. Снятая галочка убирает игрока со следующих улиц, его фишки остаются в банке.</p>
       <p>При колле с указанным доступным банком на следующую улицу переходит только этот банк с вашей доплатой. Чтобы исправить банк или стек, введите фактическую сумму. Очистите поле для возврата к автоматическому расчёту. При нескольких побочных банках оценка эквити приблизительна, отдельные составы претендентов не моделируются.</p>
@@ -992,11 +1043,21 @@
       me = next;
     }
 
+    function updateNames() {
+      renderTablePositions();
+      renderOpponents();
+      renderMoney();
+      renderActions();
+    }
+
     function renderNames() {
       const fields = $("seat-names");
       fields.replaceChildren();
       for (let i = 0; i < playerCount; i++) {
         const label = document.createElement("div");
+        label.className = "name-line";
+        const number = document.createElement("span");
+        number.textContent = i + 1;
         const mine = document.createElement("input");
         mine.type = "radio";
         mine.name = "my-seat";
@@ -1010,24 +1071,182 @@
         input.type = "text";
         input.maxLength = 24;
         input.value = names[i];
-        input.placeholder = "Имя";
+        input.placeholder = "Имя игрока";
+        input.autocomplete = "off";
+        input.enterKeyHint = i + 1 < playerCount ? "next" : "done";
         input.setAttribute("aria-label", "Имя игрока " + (i + 1));
         input.oninput = () => {
           names[i] = input.value;
-          renderTablePositions();
-          renderOpponents();
-          renderMoney();
-          renderActions();
+          updateNames();
+        };
+        input.onkeydown = event => {
+          if (event.key !== "Enter" || event.isComposing) return;
+          event.preventDefault();
+          const next = fields.querySelectorAll('input[type="text"]')[i + 1];
+          if (next) next.focus();
+          else $("names-done").click();
+        };
+        input.onpaste = event => {
+          const list = event.clipboardData?.getData("text/plain").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+          if (!list || list.length < 2) return;
+          event.preventDefault();
+          if (i + list.length > 10) {
+            input.setCustomValidity("С этого места помещается ещё " + (10 - i) + " имён. Всего за столом до 10 игроков.");
+            input.reportValidity();
+            input.setCustomValidity("");
+            return;
+          }
+          if (names.slice(i, i + list.length).some(n => n.trim()) &&
+              !confirm("Заменить имена на местах с " + (i + 1) + " по " + (i + list.length) + "?")) return;
+          list.forEach((value, j) => { names[i + j] = value.slice(0, 24); });
+          playerCount = Math.max(playerCount, i + list.length);
+          $("table-size").value = playerCount;
+          showStreet(PREFLOP);
         };
         const choice = document.createElement("label");
         choice.className = "check-label";
-        choice.append(mine, "Место " + (i + 1) + (i === me ? " · я" : ""));
-        label.append(choice, input);
+        choice.append(mine, "Я");
+        label.append(number, input, choice);
         fields.append(label);
       }
     }
 
+    $("names-done").onclick = () => {
+      $("seat-settings").open = false;
+      $("positions").scrollIntoView({block:"nearest"});
+    };
+
+    let swapping = false;
+    let picked = null;
+    let previousSwap = null;
+    let drag = null;
+    let lastTouch = -Infinity;
+
+    // A seat exchange is one change to the whole hand, including later streets.
+    function swapSeats(a, b, undo = false) {
+      if (a === b || a >= playerCount || b >= playerCount) return;
+      const moved = i => i === a ? b : i === b ? a : i;
+      [names[a], names[b]] = [names[b], names[a]];
+      me = moved(me);
+      dealer = moved(dealer);
+      for (const row of Object.values(bets)) {
+        for (const map of [row.opponents, row.folded]) {
+          const left = map[a], right = map[b];
+          if (right === undefined) delete map[a];
+          else map[a] = right;
+          if (left === undefined) delete map[b];
+          else map[b] = left;
+        }
+      }
+      showStreet(PREFLOP);
+      previousSwap = undo ? null : [a, b];
+      $("undo-seats").hidden = undo;
+    }
+
+    function updateSeatGuide() {
+      $("swap-mode").setAttribute("aria-pressed", String(swapping));
+      $("swap-mode").textContent = swapping ? "Отмена" : "Поменять места";
+      $("seat-guide").textContent = !swapping
+        ? "Перетащите имя для обмена местами. Нажмите на игрока, чтобы назначить баттон."
+        : picked === null ? "Выберите первого игрока для обмена."
+        : "Место " + (picked + 1) + " · " + seatName(picked) + ". Теперь выберите второе место.";
+      for (const button of $("positions").children) {
+        const i = Number(button.dataset.seat);
+        button.classList.toggle("picked", i === picked);
+        button.setAttribute("aria-pressed", String(swapping ? i === picked : i === dealer));
+        button.title = (swapping ? "Обменять место " : "Дилер на месте ") + (i + 1) + " · " + seatName(i);
+      }
+    }
+
+    $("swap-mode").onclick = () => {
+      swapping = !swapping;
+      picked = null;
+      updateSeatGuide();
+    };
+    $("undo-seats").onclick = () => {
+      if (previousSwap) swapSeats(...previousSwap, true);
+    };
+
+    function chooseSeat(i) {
+      if (!swapping) {
+        dealer = i;
+        showStreet(PREFLOP);
+      } else if (picked !== null && picked !== i) {
+        swapSeats(picked, i);
+      } else {
+        picked = picked === i ? null : i;
+        updateSeatGuide();
+      }
+    }
+
+    function stopSeatDrag() {
+      if (!drag) return;
+      drag.ghost?.remove();
+      drag.target?.classList.remove("destination");
+      drag.source.classList.remove("source");
+      drag = null;
+    }
+
+    const grid = $("positions");
+    grid.onpointerdown = event => {
+      const source = event.target.closest(".seat");
+      if (!source || !event.isPrimary || event.button !== 0) return;
+      stopSeatDrag();
+      source.setPointerCapture(event.pointerId);
+      drag = {source, id:event.pointerId, x:event.clientX, y:event.clientY};
+    };
+    function dropTarget(event) {
+      const target = document.elementFromPoint(event.clientX,event.clientY)?.closest(".seat");
+      return target && grid.contains(target) && target !== drag.source ? target : null;
+    }
+    grid.onpointermove = event => {
+      if (event.pointerId !== drag?.id) return;
+      if (!drag.ghost) {
+        if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 7) return;
+        drag.ghost = document.createElement("div");
+        drag.ghost.className = "seat-ghost";
+        drag.ghost.textContent = seatName(Number(drag.source.dataset.seat));
+        drag.ghost.setAttribute("aria-hidden", "true");
+        document.body.append(drag.ghost);
+        drag.source.classList.add("source");
+      }
+      drag.ghost.style.left = event.clientX + "px";
+      drag.ghost.style.top = event.clientY + "px";
+      drag.target?.classList.remove("destination");
+      drag.target = dropTarget(event);
+      drag.target?.classList.add("destination");
+    };
+    grid.onpointerup = event => {
+      if (event.pointerId !== drag?.id) return;
+      if (event.pointerType === "touch") lastTouch = performance.now();
+      const { source, ghost } = drag;
+      const target = ghost && dropTarget(event);
+      stopSeatDrag();
+      if (target) {
+        swapSeats(Number(source.dataset.seat), Number(target.dataset.seat));
+      } else if (!ghost && event.pointerType === "touch") {
+        // Mobile browsers may suppress the click immediately after a swipe.
+        chooseSeat(Number(source.dataset.seat));
+      } else if (ghost) {
+        renderTablePositions();
+      }
+    };
+    grid.onpointercancel = grid.onlostpointercapture = event => {
+      if (event.pointerId === drag?.id) stopSeatDrag();
+    };
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      if (drag) {
+        stopSeatDrag();
+        renderTablePositions();
+      }
+      if (swapping) $("swap-mode").click();
+    });
+
     function renderTablePositions() {
+      stopSeatDrag();
+      const named = names.slice(0, playerCount).filter(n => n.trim()).length;
+      $("named-count").textContent = named + " из " + playerCount;
       position = roleAt(me);
       const positions = $("positions");
       positions.replaceChildren();
@@ -1037,19 +1256,37 @@
         button.type = "button";
         button.dataset.seat = i;
         button.dataset.position = roleAt(i).code;
-        button.setAttribute("aria-pressed", String(i === dealer));
+        button.dataset.mine = String(i === me);
+        button.dataset.dealer = String(i === dealer);
         const name = document.createElement("span");
-        name.textContent = names[i].trim() || (i === me ? "Я" : "№ " + (i + 1));
+        name.className = "seat-name";
+        name.dataset.prefix = names[i].trim() ? (i + 1) + ". " : "";
+        name.textContent = names[i].trim() || (i === me ? "Я" : "Место " + (i + 1));
+        const caption = document.createElement("span");
+        caption.className = "seat-caption";
+        const number = document.createElement("span");
+        number.className = "seat-number";
+        number.textContent = names[i].trim() ? (i + 1) + " ·" : "";
         const role = document.createElement("small");
         role.textContent = (i === me && names[i].trim() ? "Я · " : "") + roleAt(i).code;
-        button.title = "Дилер на месте " + (i + 1) + " · " + seatName(i);
-        button.append(name, role);
-        button.onclick = () => {
-          dealer = i;
-          showStreet(PREFLOP);
+        if (i === dealer) {
+          const chip = document.createElement("span");
+          chip.className = "dealer-chip";
+          chip.textContent = "D";
+          caption.append(chip);
+        }
+        if (number.textContent) caption.append(number);
+        caption.append(role);
+        button.append(name, caption);
+        button.onclick = event => {
+          // A touch release can generate an extra click on the newly rendered seat.
+          if (event.detail && (event.pointerType === "touch" ||
+              (!event.pointerType && performance.now() - lastTouch < 500))) return;
+          chooseSeat(i);
         };
         positions.append(button);
       }
+      updateSeatGuide();
       $("table-info").textContent = "Я · " + position.code + (dealer === me ? " · дилер" : "   /   Дилер · " + seatName(dealer));
       const first = (dealer + (playerCount === 2 ? 0 : 3)) % playerCount;
       $("turn-order").textContent = "Первый ход · " + seatName(first) + ". После флопа ходит первый оставшийся игрок слева от дилера.";
@@ -1493,6 +1730,10 @@
     }
 
     function showStreet(nextStreet, slot) {
+      swapping = false;
+      picked = null;
+      previousSwap = null;
+      $("undo-seats").hidden = true;
       street = nextStreet;
       const preflop = street === PREFLOP;
       const empty = cards.findIndex((card, index) => index < visibleCardCount() && !card);
@@ -1501,6 +1742,7 @@
       streetButtons.forEach(button => button.setAttribute("aria-pressed", String(Number(button.dataset.street) === street)));
       streetTags.forEach((tag, index) => tag.classList.toggle("active", index === street));
       $("position-picker").hidden = !preflop;
+      if (!preflop) $("seat-settings").open = false;
       $("table-cards").classList.toggle("preflop", preflop);
       $("board").hidden = preflop;
       $("outs-panel").hidden = preflop;

@@ -75,6 +75,8 @@ async function device(browser,width) {
     await pc.page.click("#seat-settings > summary");
     await pc.page.fill("#seat-names input[type=text] >> nth=1","Игрок");
     await pc.page.click("#seat-settings > summary");
+    await pc.page.dragAndDrop('.seat[data-seat="1"]','.seat[data-seat="3"]');
+    await pc.page.click('.seat[data-seat="6"]');
     await pc.page.click("#deck button >> nth=0");
     await pc.page.click("#deck button >> nth=1");
     await pc.page.click("#advance");
@@ -88,7 +90,19 @@ async function device(browser,width) {
     await pc.login();
     assert.equal(db.get(user.id).hand.street,0);
     await phone.login();
-    assert.equal(await phone.page.innerText("#pot-before"),"50");
+    assert.equal(await phone.page.innerText("#pot-before"),"30");
+    assert.equal(db.get(user.id).hand.names[3],"Игрок");
+    assert.equal(db.get(user.id).hand.dealer,6);
+    await phone.page.click('.street[data-street="-1"]');
+    assert.equal(await phone.page.innerText('.seat[data-seat="3"] .seat-name'),"Игрок");
+    await phone.page.click("#swap-mode");
+    await phone.page.click('.seat[data-seat="3"]');
+    await phone.page.click('.seat[data-seat="4"]');
+    await phone.page.click('.street[data-street="0"]');
+    await phone.saved();
+    await pc.refresh();
+    assert.equal(db.get(user.id).hand.names[4],"Игрок");
+    assert.match(await pc.page.locator("#opponents .opponent").nth(3).innerText(),/Игрок/);
     assert.match(await phone.page.innerText("#opponents"),/Игрок/);
     await phone.page.click("#deck button >> nth=2");
     await phone.saved();
@@ -99,7 +113,7 @@ async function device(browser,width) {
     await phone.page.click("#sample");
     await phone.page.click("#advance");
     await phone.page.click("#sample");
-    assert.equal(await phone.page.innerText("#pot-before"),"50");
+    assert.equal(await phone.page.innerText("#pot-before"),"30");
     await phone.saved();
     phone.offline(true);
     await phone.page.fill("#bank","70");
