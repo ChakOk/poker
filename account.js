@@ -8,6 +8,7 @@
   const message = text => $("auth-message").textContent = text;
   function status(text, warning = false) {
     $("sync-status").textContent = $("profile-state").textContent = text;
+    $("directory-sync").textContent = text === "Сохранено в облаке" ? "Список в облаке" : text;
     $("sync-status").dataset.warning = String(warning);
   }
   if (!window.supabase) {
@@ -26,6 +27,7 @@
     if (!plain(h) || !Number.isInteger(h.playerCount) || h.playerCount < 2 || h.playerCount > 10) return false;
     const seat = i => Number.isInteger(i) && i >= 0 && i < h.playerCount;
     if (!seat(h.me) || !seat(h.dealer) || ![-1,0,1,2].includes(h.street)) return false;
+    if (h.roster !== undefined && (!Array.isArray(h.roster) || !h.roster.every(string))) return false;
     if (!Array.isArray(h.names) || h.names.length !== 10 || !h.names.every(string)) return false;
     if (!string(h.bigBlind) || !string(h.smallBlind) || !Array.isArray(h.selectedTargets) || h.selectedTargets.length !== 3) return false;
     if (!Array.isArray(h.cards) || h.cards.length !== 7 || !h.cards.every(id => id === null || deck.some(c => c.id === id))) return false;
@@ -68,7 +70,7 @@
     showStreet(street);
   }
   function describe(h) {
-    return h.playerCount + " мест · ББ " + (h.bigBlind || "—") + " · " + streets[h.street+1] + " · " +
+    return (h.roster?.length ?? 0) + " в списке · " + h.playerCount + " мест · ББ " + (h.bigBlind || "—") + " · " + streets[h.street+1] + " · " +
       (h.cards.filter(Boolean).join(" ") || "без карт");
   }
   function conflict(a, remote) {
@@ -76,6 +78,7 @@
     $("resolve").hidden = false;
     $("compare-hands").textContent = "В облаке — " + describe(remote.hand) + ". Здесь — " + describe(a.hand) + ".";
     status("Выберите версию раздачи", true);
+    if ($("directory").open) $("directory").close();
     if (dialog.open && mode !== "change") dialog.close();
   }
   function accept(a, remote) {
@@ -110,7 +113,8 @@
     let retry = false;
     try {
       if (!a.loaded || !a.dirty) {
-        const { data, error } = await table().select("hand,revision").eq("user_id", a.id).maybeSingle();
+        const { data:row, error } = await table().select("hand,roster,revision").eq("user_id", a.id).maybeSingle();
+        const data = row && { revision:row.revision, hand:{ ...row.hand, roster:row.roster ?? [] } };
         if (account !== a) return;
         if (error) throw error;
         if (data && !valid(data.hand)) {
@@ -128,9 +132,10 @@
       const sent = a.hand;
       if (!valid(sent)) return status("Проверьте данные стола", true);
       // Compare and swap. A stale phone must never silently overwrite the desktop.
+      const { roster, ...hand } = sent;
       const query = a.revision
-        ? table().update({ hand:sent, revision:a.revision+1 }).eq("user_id",a.id).eq("revision",a.revision)
-        : table().insert({ user_id:a.id, hand:sent });
+        ? table().update({ hand, roster, revision:a.revision+1 }).eq("user_id",a.id).eq("revision",a.revision)
+        : table().insert({ user_id:a.id, hand, roster });
       const { data, error } = await query.select("revision").maybeSingle();
       if (account !== a) return;
       if (error && error.code !== "23505") throw error;
@@ -289,7 +294,7 @@
     account = {
       key, id:user.id, importedGuest:cached ? null : read(storageKey), loaded:false, busy:false, conflict:null,
       revision:cached ? local.revision : 0, dirty:cached && local.dirty === true,
-      hand:structuredClone(cached ? local.hand : demo ? beforeDemo : snapshot())
+      hand:structuredClone(cached ? {roster:[], ...local.hand} : demo ? beforeDemo : snapshot())
     };
     saveAccountHand = edit;
     backup = null;

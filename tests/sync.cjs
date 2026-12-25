@@ -37,7 +37,7 @@ async function device(browser,width) {
     if (req.method() === "POST") {
       if (old) return send({code:"23505"},409);
       assert.equal(body.user_id,user.id);
-      db.set(user.id,{hand:body.hand,revision:1});
+      db.set(user.id,{hand:body.hand,roster:body.roster,revision:1});
     } else {
       assert.equal(req.method(),"PATCH");
       assert.equal(url.searchParams.get("user_id"),"eq."+user.id);
@@ -77,6 +77,10 @@ async function device(browser,width) {
     await pc.page.click("#seat-settings > summary");
     await pc.page.dragAndDrop('.seat[data-seat="1"]','.seat[data-seat="3"]');
     await pc.page.click('.seat[data-seat="6"]');
+    await pc.page.click("#roster-open");
+    await pc.page.fill("#directory-input","Миша\nАнна\nЕгор");
+    await pc.page.click("#directory-add button");
+    await pc.page.click("#directory-close");
     await pc.page.click("#deck button >> nth=0");
     await pc.page.click("#deck button >> nth=1");
     await pc.page.click("#advance");
@@ -95,6 +99,11 @@ async function device(browser,width) {
     assert.equal(db.get(user.id).hand.dealer,6);
     await phone.page.click('.street[data-street="-1"]');
     assert.equal(await phone.page.innerText('.seat[data-seat="3"] .seat-name'),"Игрок");
+    await phone.page.click("#roster-open");
+    assert.equal(await phone.page.locator(".player-row").count(),4);
+    await phone.page.fill("#directory-input","Юля");
+    await phone.page.click("#directory-add button");
+    await phone.page.click("#directory-close");
     await phone.page.click("#swap-mode");
     await phone.page.click('.seat[data-seat="3"]');
     await phone.page.click('.seat[data-seat="4"]');
@@ -102,6 +111,7 @@ async function device(browser,width) {
     await phone.saved();
     await pc.refresh();
     assert.equal(db.get(user.id).hand.names[4],"Игрок");
+    assert.deepEqual(db.get(user.id).roster,["Игрок","Миша","Анна","Егор","Юля"]);
     assert.match(await pc.page.locator("#opponents .opponent").nth(3).innerText(),/Игрок/);
     assert.match(await phone.page.innerText("#opponents"),/Игрок/);
     await phone.page.click("#deck button >> nth=2");
@@ -142,6 +152,11 @@ async function device(browser,width) {
     assert.equal(await phone.page.inputValue("#big-blind"),"");
     await phone.login();
     assert.equal(await phone.page.inputValue("#bank"),"110");
+    await pc.page.click('.street[data-street="-1"]');
+    await pc.page.click("#roster-open");
+    assert.equal(await pc.page.locator(".player-row").count(),5);
+    await pc.page.click("#directory-close");
+    await pc.saved();
     await pc.page.click("#account-open");
     await pc.page.click("#sign-out");
     await pc.page.waitForSelector('#account-label:text-is("Войти")');
